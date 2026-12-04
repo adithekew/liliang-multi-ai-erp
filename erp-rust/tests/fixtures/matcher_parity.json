@@ -1,0 +1,464 @@
+{
+    "generated_by": "research/catalog_matcher.py",
+    "products": [
+        {
+            "id": 1,
+            "sku": "FLV-STRAW-01",
+            "name": "Strawberry Flavor",
+            "description": "Ripe sweet strawberry for dairy beverages",
+            "profile": "strawberry",
+            "application": "dairy"
+        },
+        {
+            "id": 2,
+            "sku": "FLV-VANI-02",
+            "name": "Vanilla Flavor",
+            "description": "Creamy vanilla for bakery and dairy",
+            "profile": "vanilla",
+            "application": "bakery"
+        },
+        {
+            "id": 3,
+            "sku": "FLV-MANG-03",
+            "name": "Mango Flavor",
+            "description": "Tropical mango for beverages",
+            "profile": "mango",
+            "application": "beverage"
+        },
+        {
+            "id": 4,
+            "sku": "FLV-CHOCO-04",
+            "name": "Chocolate Flavor",
+            "description": "Rich chocolate for dairy and bakery",
+            "profile": "chocolate",
+            "application": "dairy"
+        },
+        {
+            "id": 5,
+            "sku": "FLV-LEMON-05",
+            "name": "Lemon Flavor",
+            "description": "Citrus lemon for cold beverages",
+            "profile": "lemon",
+            "application": "beverage"
+        },
+        {
+            "id": 6,
+            "sku": "T-LEMON-PWD",
+            "name": "Lemon Powder Flavor",
+            "description": "Product type powder for beverage drinks",
+            "profile": "lemon",
+            "application": "beverage"
+        },
+        {
+            "id": 7,
+            "sku": "T-LEMON-LIQ",
+            "name": "Lemon Flavor",
+            "description": "Type liquid for bakery",
+            "profile": "lemon",
+            "application": "bakery"
+        },
+        {
+            "id": 8,
+            "sku": "T-STRAW-VAPE",
+            "name": "Strawberry Ice",
+            "description": "Cooling strawberry",
+            "profile": "strawberry",
+            "application": "e-cigarettes vaping"
+        },
+        {
+            "id": 9,
+            "sku": "T-COCO-PASTE",
+            "name": "Coconut Flavor",
+            "description": "Type paste for dairy dessert",
+            "profile": "coconut",
+            "application": "dairy"
+        },
+        {
+            "id": 10,
+            "sku": "T-MILK",
+            "name": "Milk Flavor",
+            "description": "Fresh milk note",
+            "profile": "milk",
+            "application": "dairy"
+        },
+        {
+            "id": 11,
+            "sku": "T-GREENTEA",
+            "name": "Green Tea Flavor",
+            "description": "Japanese green tea",
+            "profile": "tea",
+            "application": "beverage"
+        }
+    ],
+    "tokens": [
+        {
+            "input": "strowbery",
+            "normalized": ["strawberry"]
+        },
+        {
+            "input": "stroberry",
+            "normalized": ["strawberry"]
+        },
+        {
+            "input": "vanillla",
+            "normalized": ["vanilla"]
+        },
+        {
+            "input": "chocolat",
+            "normalized": ["chocolate"]
+        },
+        {
+            "input": "lemmon",
+            "normalized": ["lemmon"]
+        },
+        {
+            "input": "mangoo",
+            "normalized": ["mangoo"]
+        },
+        {
+            "input": "pineaple",
+            "normalized": ["pineapple"]
+        },
+        {
+            "input": "coconat",
+            "normalized": ["coconut"]
+        },
+        {
+            "input": "Crème brûlée",
+            "normalized": ["cr", "me", "br", "l", "e"]
+        },
+        {
+            "input": "jeruk nipis",
+            "normalized": ["lime"]
+        }
+    ],
+    "cases": [
+        {
+            "query": "Butuh strawberry flavor untuk minuman susu dairy",
+            "intent": {
+                "flavors": ["strawberry"],
+                "applications": ["beverage", "dairy"],
+                "forms": [],
+                "keywords": ["milk", "strawberry"],
+                "tokens": ["need", "strawberry", "flavor", "for", "beverage", "milk", "dairy"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-STRAW-01",
+                    "rank": 1,
+                    "score": 18.3824,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "Butuh mango flavor untuk beverage",
+            "intent": {
+                "flavors": ["mango"],
+                "applications": ["beverage"],
+                "forms": [],
+                "keywords": ["mango"],
+                "tokens": ["need", "mango", "flavor", "for", "beverage"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-MANG-03",
+                    "rank": 1,
+                    "score": 18.2745,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "Butuh vanilla flavor untuk bakery",
+            "intent": {
+                "flavors": ["vanilla"],
+                "applications": ["bakery"],
+                "forms": [],
+                "keywords": ["vanilla"],
+                "tokens": ["need", "vanilla", "flavor", "for", "bakery"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-VANI-02",
+                    "rank": 1,
+                    "score": 18.3824,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "Butuh lemon powder untuk minuman; verifikasi bentuk",
+            "intent": {
+                "flavors": ["lemon"],
+                "applications": ["beverage"],
+                "forms": ["powder"],
+                "keywords": ["lemon", "verifikasi"],
+                "tokens": ["need", "lemon", "powder", "for", "beverage", "verifikasi", "form"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-LEMON-PWD",
+                    "rank": 1,
+                    "score": 23.056,
+                    "product_form": "powder"
+                },
+                {
+                    "sku": "FLV-LEMON-05",
+                    "rank": 2,
+                    "score": 18.01,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "Butuh raspberry flavor untuk minuman",
+            "intent": {
+                "flavors": ["raspberry"],
+                "applications": ["beverage"],
+                "forms": [],
+                "keywords": ["raspberry"],
+                "tokens": ["need", "raspberry", "flavor", "for", "beverage"]
+            },
+            "candidates": []
+        },
+        {
+            "query": "Butuh Rasa Susu Strowbery",
+            "intent": {
+                "flavors": ["strawberry"],
+                "applications": ["dairy"],
+                "forms": [],
+                "keywords": ["milk", "strawberry"],
+                "tokens": ["need", "flavor", "milk", "strawberry"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-STRAW-01",
+                    "rank": 1,
+                    "score": 17.9868,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "strawberry flavor untuk minuman susu dairy",
+            "intent": {
+                "flavors": ["strawberry"],
+                "applications": ["beverage", "dairy"],
+                "forms": [],
+                "keywords": ["milk", "strawberry"],
+                "tokens": ["strawberry", "flavor", "for", "beverage", "milk", "dairy"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-STRAW-01",
+                    "rank": 1,
+                    "score": 18.3824,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "rasa lemon serbuk untuk produksi roti",
+            "intent": {
+                "flavors": ["lemon"],
+                "applications": ["bakery"],
+                "forms": ["powder"],
+                "keywords": ["lemon"],
+                "tokens": ["flavor", "lemon", "powder", "for", "production", "bakery"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-LEMON-PWD",
+                    "rank": 1,
+                    "score": 17.278,
+                    "product_form": "powder"
+                },
+                {
+                    "sku": "FLV-LEMON-05",
+                    "rank": 2,
+                    "score": 12.3164,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "butuh rasa mangga minuman",
+            "intent": {
+                "flavors": ["mango"],
+                "applications": ["beverage"],
+                "forms": [],
+                "keywords": ["mango"],
+                "tokens": ["need", "flavor", "mango", "beverage"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-MANG-03",
+                    "rank": 1,
+                    "score": 18.2745,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "rasa kelapa untuk minuman",
+            "intent": {
+                "flavors": ["coconut"],
+                "applications": ["beverage"],
+                "forms": [],
+                "keywords": ["coconut"],
+                "tokens": ["flavor", "coconut", "for", "beverage"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-COCO-PASTE",
+                    "rank": 1,
+                    "score": 12.4521,
+                    "product_form": "paste"
+                }
+            ]
+        },
+        {
+            "query": "Butuh rasa susu",
+            "intent": {
+                "flavors": ["milk"],
+                "applications": [],
+                "forms": [],
+                "keywords": ["milk"],
+                "tokens": ["need", "flavor", "milk"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-MILK",
+                    "rank": 1,
+                    "score": 14.9868,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "green tea untuk minuman",
+            "intent": {
+                "flavors": ["greentea"],
+                "applications": ["beverage"],
+                "forms": [],
+                "keywords": ["greentea"],
+                "tokens": ["greentea", "for", "beverage"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-GREENTEA",
+                    "rank": 1,
+                    "score": 18.2745,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "vanila bakery",
+            "intent": {
+                "flavors": ["vanilla"],
+                "applications": ["bakery"],
+                "forms": [],
+                "keywords": ["vanilla"],
+                "tokens": ["vanilla", "bakery"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-VANI-02",
+                    "rank": 1,
+                    "score": 18.3824,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "lemon cair untuk roti",
+            "intent": {
+                "flavors": ["lemon"],
+                "applications": ["bakery"],
+                "forms": ["liquid"],
+                "keywords": ["lemon"],
+                "tokens": ["lemon", "liquid", "for", "bakery"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-LEMON-LIQ",
+                    "rank": 1,
+                    "score": 23.7541,
+                    "product_form": "liquid"
+                },
+                {
+                    "sku": "FLV-LEMON-05",
+                    "rank": 2,
+                    "score": 12.3062,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "strawberry untuk vape",
+            "intent": {
+                "flavors": ["strawberry"],
+                "applications": ["vape"],
+                "forms": [],
+                "keywords": ["strawberry"],
+                "tokens": ["strawberry", "for", "vape"]
+            },
+            "candidates": [
+                {
+                    "sku": "T-STRAW-VAPE",
+                    "rank": 1,
+                    "score": 17.8131,
+                    "product_form": "UNKNOWN"
+                },
+                {
+                    "sku": "FLV-STRAW-01",
+                    "rank": 2,
+                    "score": 12.3042,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "STROBERI Yoghurt!!",
+            "intent": {
+                "flavors": ["strawberry"],
+                "applications": ["dairy"],
+                "forms": [],
+                "keywords": ["strawberry", "yogurt"],
+                "tokens": ["strawberry", "yogurt"]
+            },
+            "candidates": [
+                {
+                    "sku": "FLV-STRAW-01",
+                    "rank": 1,
+                    "score": 17.9868,
+                    "product_form": "UNKNOWN"
+                }
+            ]
+        },
+        {
+            "query": "flavor",
+            "intent": {
+                "flavors": [],
+                "applications": [],
+                "forms": [],
+                "keywords": [],
+                "tokens": ["flavor"]
+            },
+            "candidates": []
+        },
+        {
+            "query": "",
+            "intent": {
+                "flavors": [],
+                "applications": [],
+                "forms": [],
+                "keywords": [],
+                "tokens": []
+            },
+            "candidates": []
+        }
+    ]
+}

@@ -1,0 +1,80 @@
+name: ERP Rust CI
+
+on:
+    push:
+        paths: ['erp-rust/**', '.github/workflows/erp-rust.yml']
+    pull_request:
+        paths: ['erp-rust/**', '.github/workflows/erp-rust.yml']
+
+permissions:
+    contents: read
+
+concurrency:
+    group: erp-rust-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+    run:
+        working-directory: erp-rust
+
+jobs:
+    rust:
+        name: Rust
+        runs-on: ubuntu-latest
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: password
+                    MYSQL_DATABASE: liliang_erp
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "mysqladmin ping -h 127.0.0.1 -ppassword --silent"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            # Keep build output inside the workspace so rust-cache can restore it.
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            DB_CONNECTION: mysql
+            DATABASE_URL: mysql://root:password@127.0.0.1:3306/liliang_erp
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - name: Check formatting
+              run: cargo fmt --check
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: erp-rust
+                  cache-on-failure: true
+
+            - name: Lint
+              run: cargo clippy --all-targets -- -D warnings
+
+            - name: Test
+              run: cargo test
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: erp-rust/package-lock.json
+
+            - run: npm ci
+            - run: npm run types:check
+            - run: npm run check
+            - run: npm run build
