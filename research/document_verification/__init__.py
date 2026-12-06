@@ -1,3 +1,4 @@
+from .manifest import build_run_manifest, manifest_fingerprint, write_run_manifest
 from .pipeline import DocumentPipelineResult, FieldAssessment, run_c1_pipeline, run_c2_pipeline
 """PT Liliang supplier-document verification research package."""
 from .document_classifier import DocumentTypeClassification, classify_document_type
@@ -69,6 +70,7 @@ __all__ = [
     "TechnicalVerificationStatus",
     "ValidationFinding",
     "build_pending_evidence_record",
+    "build_run_manifest",
     "build_validation_context",
     "classify_document_type",
     "detect_candidate_conflicts",
@@ -76,10 +78,12 @@ __all__ = [
     "extract_pdf_file",
     "extract_rule_candidates",
     "extract_with_llm",
+    "manifest_fingerprint",
     "parse_document_date",
     "reject_ai_decision_fields",
     "run_c1_pipeline",
     "run_c2_pipeline",
     "validate_candidate_evidence",
     "validate_llm_payload",
+    "write_run_manifest",
 ]
