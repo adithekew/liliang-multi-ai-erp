@@ -1,6 +1,7 @@
 """Reproducible metrics for supplier-document extraction and validation."""
 from __future__ import annotations
 
+from collections import defaultdict
 from math import ceil
 from statistics import mean, median
 from typing import Mapping, Sequence
@@ -33,24 +34,29 @@ def evaluate_field_extraction(
     true_positive = false_positive = false_negative = 0
     exact_documents = 0
     total_fields = 0
+    per_field_counts: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
 
     for predicted, reference in zip(predictions, references):
         keys = set(predicted) | set(reference)
         document_exact = True
-        for key in keys:
+        for key in sorted(keys):
             pred_value = canonical_value(predicted.get(key))
             gold_value = canonical_value(reference.get(key))
             if not pred_value and not gold_value:
                 continue
             total_fields += 1
+            counts = per_field_counts[key]
             if pred_value and gold_value and pred_value == gold_value:
                 true_positive += 1
+                counts[0] += 1
             else:
                 document_exact = False
                 if pred_value:
                     false_positive += 1
+                    counts[1] += 1
                 if gold_value:
                     false_negative += 1
+                    counts[2] += 1
         if document_exact:
             exact_documents += 1
 
@@ -58,6 +64,34 @@ def evaluate_field_extraction(
     recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     exact_match = exact_documents / len(references) if references else 0.0
+
+    field_metrics: dict[str, dict[str, float | int]] = {}
+    macro_precision_values: list[float] = []
+    macro_recall_values: list[float] = []
+    macro_f1_values: list[float] = []
+    for field_name, (field_tp, field_fp, field_fn) in sorted(per_field_counts.items()):
+        field_precision = field_tp / (field_tp + field_fp) if field_tp + field_fp else 0.0
+        field_recall = field_tp / (field_tp + field_fn) if field_tp + field_fn else 0.0
+        field_f1 = (
+            2 * field_precision * field_recall / (field_precision + field_recall)
+            if field_precision + field_recall
+            else 0.0
+        )
+        field_metrics[field_name] = {
+            "true_positive": field_tp,
+            "false_positive": field_fp,
+            "false_negative": field_fn,
+            "precision": field_precision,
+            "recall": field_recall,
+            "f1": field_f1,
+        }
+        macro_precision_values.append(field_precision)
+        macro_recall_values.append(field_recall)
+        macro_f1_values.append(field_f1)
+
+    macro_precision = mean(macro_precision_values) if macro_precision_values else 0.0
+    macro_recall = mean(macro_recall_values) if macro_recall_values else 0.0
+    macro_f1 = mean(macro_f1_values) if macro_f1_values else 0.0
 
     return {
         "documents": len(references),
@@ -69,6 +103,10 @@ def evaluate_field_extraction(
         "recall": recall,
         "f1": f1,
         "document_exact_match_accuracy": exact_match,
+        "macro_precision": macro_precision,
+        "macro_recall": macro_recall,
+        "macro_f1": macro_f1,
+        "per_field": field_metrics,
     }
 
 
