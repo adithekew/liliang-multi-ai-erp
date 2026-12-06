@@ -354,6 +354,103 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
             DisabledLLMProvider().complete_json(system_prompt="x", user_prompt="y")
 
 
+class IntegratedPipelineTests(unittest.TestCase):
+    def _pdf(self, text):
+        from hashlib import sha256
+        from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
+        raw = text.encode("utf-8")
+        return PDFExtractionResult(
+            source_file_name="pipeline-fixture.pdf",
+            file_sha256=sha256(raw).hexdigest(),
+            page_count=1,
+            pages=(
+                PDFPageText(
+                    page_number=1,
+                    text=text,
+                    extraction_method="PDF_TEXT",
+                    character_count=len(text),
+                ),
+            ),
+            warnings=(),
+        )
+
+    def test_c1_pipeline_runs_rules_and_shared_c3_checks(self):
+        from research.document_verification.pipeline import run_c1_pipeline
+        pdf = self._pdf(
+            "TECHNICAL DATA SHEET\n"
+            "Supplier SKU: SKU-01\n"
+            "Physical form: Powder\n"
+            "Issue date: 2026-01-01"
+        )
+        extraction, result = run_c1_pipeline(
+            pdf,
+            expected_supplier_sku="SKU-01",
+        )
+        self.assertEqual(result.method, "C1_RULE_BASELINE_PLUS_C3")
+        self.assertEqual(extraction.classification.evidence_type, EvidenceType.TDS)
+        self.assertEqual(len(result.fields), 1)
+        self.assertEqual(
+            result.fields[0].validation.finding,
+            CandidateFinding.SUPPORTED_CANDIDATE,
+        )
+
+    def test_c1_pipeline_holds_claim_when_supplier_sku_is_not_cited(self):
+        from research.document_verification.pipeline import run_c1_pipeline
+        pdf = self._pdf("TECHNICAL DATA SHEET\nPhysical form: Powder")
+        _, result = run_c1_pipeline(pdf, expected_supplier_sku="SKU-01")
+        self.assertEqual(
+            result.fields[0].validation.finding,
+            CandidateFinding.NEEDS_HUMAN_REVIEW,
+        )
+
+    def test_c2_pipeline_uses_same_c3_validation(self):
+        from research.document_verification.pipeline import run_c2_pipeline
+
+        class FakeProvider:
+            model_version = "synthetic-test-model"
+
+            def complete_json(self, *, system_prompt, user_prompt):
+                return {
+                    "document_type": "TDS",
+                    "document_metadata": {
+                        "supplier_sku_candidate": {
+                            "raw_value": "SKU-01",
+                            "verbatim_value": "Supplier SKU: SKU-01",
+                            "page_number": 1,
+                        }
+                    },
+                    "fields": [
+                        {
+                            "field_supported": "physical_form",
+                            "raw_value": "Powder",
+                            "verbatim_value": "Physical form: Powder",
+                            "page_number": 1,
+                            "unit": None,
+                            "normalized_value": None,
+                            "context": "DOCUMENT_STATEMENT",
+                        }
+                    ],
+                }
+
+        pdf = self._pdf(
+            "TECHNICAL DATA SHEET\n"
+            "Supplier SKU: SKU-01\n"
+            "Physical form: Powder"
+        )
+        extraction, result = run_c2_pipeline(
+            pdf,
+            expected_supplier_sku="SKU-01",
+            provider=FakeProvider(),
+            run_id="synthetic-test-run",
+        )
+        self.assertEqual(result.method, "C2_LLM_PLUS_C3")
+        self.assertEqual(extraction.model_version, "synthetic-test-model")
+        self.assertEqual(
+            result.fields[0].validation.finding,
+            CandidateFinding.SUPPORTED_CANDIDATE,
+        )
+
+
 class TechnicalValidationTests(unittest.TestCase):
     def setUp(self):
         self.field = ExtractedField(
