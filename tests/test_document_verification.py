@@ -32,12 +32,10 @@ class DocumentVerificationSchemaTests(unittest.TestCase):
         self.assertEqual(EvidenceType.TDS.value, "TDS")
         self.assertEqual(EvidenceType.COA.value, "COA")
         self.assertEqual(EvidenceType.SDS.value, "SDS")
-        self.assertEqual(EvidenceReviewStatus.PENDING.value, "PENDING")
-        self.assertEqual(TechnicalVerificationStatus.NOT_REVIEWED.value, "NOT_REVIEWED")
-        self.assertNotEqual(
-            EvidenceReviewStatus.VERIFIED.value,
-            TechnicalVerificationStatus.VERIFIED.value + "_PRODUCT",
-        )
+        self.assertIn("PENDING", {status.value for status in EvidenceReviewStatus})
+        self.assertNotIn("IN_REVIEW", {status.value for status in EvidenceReviewStatus})
+        self.assertIn("IN_REVIEW", {status.value for status in TechnicalVerificationStatus})
+        self.assertNotIn("PENDING", {status.value for status in TechnicalVerificationStatus})
 
     def test_pending_evidence_record_preserves_source_and_does_not_approve(self):
         extracted = DocumentExtraction(
@@ -72,7 +70,7 @@ class DocumentVerificationSchemaTests(unittest.TestCase):
         )
         self.assertEqual(record.review_status, EvidenceReviewStatus.PENDING)
         self.assertEqual(record.file_sha256, "a" * 64)
-        self.assertEqual(record.internal_sku, None)
+        self.assertIsNone(record.internal_sku)
         self.assertEqual(record.verbatim_value, "Physical form: Powder")
         self.assertIsNone(record.reviewed_by_role)
         self.assertIsNone(record.review_date)
@@ -105,12 +103,18 @@ class DocumentVerificationSchemaTests(unittest.TestCase):
                 private_storage_uri="private://docs/tds.pdf",
             )
 
-    def test_ai_cannot_write_official_technical_decisions(self):
-        with self.assertRaises(ValueError):
-            reject_ai_decision_fields({"halal_status": "CERTIFIED", "review_status": "VERIFIED"})
-        with self.assertRaises(ValueError):
-            reject_ai_decision_fields({"technical_verification_status": "VERIFIED"})
-        reject_ai_decision_fields({"physical_form": "Powder", "review_findings": ["NEEDS_HUMAN_REVIEW"]})
+    def test_ai_cannot_write_official_technical_or_master_fields(self):
+        for payload in (
+            {"halal_status": "CERTIFIED"},
+            {"internal_sku": "INTERNAL-001"},
+            {"review_status": "VERIFIED"},
+            {"technical_verification_status": "VERIFIED"},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                reject_ai_decision_fields(payload)
+        reject_ai_decision_fields(
+            {"extracted_fields": [{"field_supported": "halal_status", "raw_value": "Certified"}]}
+        )
 
     def test_unknown_internal_sku_is_not_invented(self):
         extracted = DocumentExtraction(
