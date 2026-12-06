@@ -7,7 +7,8 @@ This is an isolated Python research package for PT Liliang. It is not yet an ERP
 - Workbook-aligned field vocabulary: 56 `01_SUPPLIER_CATALOG` fields and 20 `02_TECHNICAL_EVIDENCE` fields.
 - Separate product-level and evidence-level status domains.
 - PDF ingestion with original-file SHA-256, page-level embedded-text extraction, optional local Tesseract OCR fallback, file/page limits, and explicit warnings when OCR is unavailable.
-- Conservative document-type classification with an abstain path.
+- Conservative document-type classification with an abstain path, including Indonesian SDS headings.
+- Bilingual English/Indonesian labelled-line extraction for the catalog fields covered by the current alias dictionary; explicit “data tidak tersedia” values are flagged as missing evidence rather than accepted as product values.
 - **C1:** deterministic labelled-line extraction. It preserves exact source lines, page locators, units, result/specification context, and candidate metadata without assigning master-data IDs.
 - **C2:** structured LLM extraction interface with exact quote/page validation. The optional Groq adapter is blocked by default and requires explicit company approval flags, a key, and an explicitly configured model.
 - **C3:** deterministic checks for source traceability, exact supplier-SKU scope, expiry, COA lot/analysis date, certificate scope, and conflicting source values.
