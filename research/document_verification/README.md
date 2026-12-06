@@ -34,9 +34,9 @@ python -m unittest tests.test_document_verification -v
 
 ## C1 / C2 / C3 use
 
-- C1 runs with `extract_rule_candidates(pdf_result)`.
-- C2 runs with `extract_with_llm(pdf_result, provider=...)`; the default provider is disabled.
-- C3 runs with `validate_candidate_evidence(...)` and `detect_candidate_conflicts(...)`.
+- C1 runs with `extract_rule_candidates(pdf_result)`; both extracted fields and document metadata retain page-level quotations.
+- C2 runs with `extract_with_llm(pdf_result, provider=...)`; the default provider is disabled, and both field claims and metadata must cite exact source text on a specific page.
+- C3 runs with `validate_candidate_evidence(...)` and `detect_candidate_conflicts(...)`; supplier SKU, expiry, COA lot, and COA analysis date checks require their own source quotations.
 
 C3 requires a supplier SKU resolved from an approved supplier master record. It preserves case, punctuation, and leading zeros. A `SUPPORTED_CANDIDATE` finding means only that the configured evidence checks passed; it is not an official Technical decision.
 
@@ -55,7 +55,7 @@ C3 requires a supplier SKU resolved from an approved supplier master record. It 
 
 ## Current limitations
 
-- The parser is conservative and label-driven; it does not yet cover every supplier PDF layout or complex table structure.
+- The parser is conservative and label-driven; it does not yet cover every supplier PDF layout or complex table structure. The private Neon import inventory contains 1,452 catalog rows from one source PDF, but that source file has not yet been recovered and independently processed by this package.
 - OCR quality, multilingual OCR, table extraction, and certificate-scope extraction need evaluation on authorized real documents.
 - The LLM provider has not been run on PT Liliang documents.
 - No C1/C2/C3 experiment, accuracy score, or production deployment has been completed.
