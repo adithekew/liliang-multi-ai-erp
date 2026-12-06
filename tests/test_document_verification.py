@@ -630,6 +630,16 @@ class GoldStandardAndSplitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_independent_labels(self._label("TECH-01"), self._label("TECH-01"))
 
+    def test_reviewers_must_label_same_group_and_review_round(self):
+        from dataclasses import replace
+        from research.document_verification.gold_standard import compare_independent_labels
+        first = self._label("TECH-01")
+        second = self._label("TECH-02")
+        with self.assertRaises(ValueError):
+            compare_independent_labels(first, replace(second, split_group_id="different-group"))
+        with self.assertRaises(ValueError):
+            compare_independent_labels(first, replace(second, review_round="round-2"))
+
     def test_group_split_is_deterministic_and_has_no_supplier_group_leakage(self):
         from research.document_verification.gold_standard import split_documents_by_group
         groups = {
