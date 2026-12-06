@@ -349,6 +349,58 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
         self.assertEqual(ph_fields[1].context, "SPECIFICATION_LIMIT")
         self.assertIn("pH Result: 5.4", ph_fields[0].verbatim_value)
 
+    def test_indonesian_sds_labels_capture_metadata_without_inventing_supplier_sku(self):
+        from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
+        from research.document_verification.rule_extractor import extract_rule_candidates
+        pdf = PDFExtractionResult(
+            source_file_name="indonesian-sds-fixture.pdf",
+            file_sha256="a" * 64,
+            page_count=1,
+            pages=(
+                PDFPageText(
+                    page_number=1,
+                    text=(
+                        "LEMBAR DATA KESELAMATAN\\n"
+                        "Versi 8.2\\n"
+                        "Revisi tanggal 13.11.2025\\n"
+                        "Tanggal Cetak 19.11.2026\\n"
+                        "Nama produk\\n"
+                        ": Example reagent with\\n"
+                        "trimethylchlorosilane\\n"
+                        "Nomor Produk\\n"
+                        ": MFR-001\\n"
+                        "Merek\\n"
+                        ": Sigma\\n"
+                        "Perusahaan\\n"
+                        ": Supplier Example Ltd\\n"
+                        "Kondisi penyimpanan\\n"
+                        "Simpan wadah tertutup rapat\\n"
+                        "di tempat sejuk.\\n"
+                        "Bau\\n"
+                        "Data tidak tersedia\\n"
+                        "BAGIAN 2: Identifikasi bahaya"
+                    ),
+                    extraction_method="PDF_TEXT",
+                    character_count=300,
+                ),
+            ),
+            warnings=(),
+        )
+        result = extract_rule_candidates(pdf)
+        self.assertEqual(result.classification.evidence_type, EvidenceType.SDS)
+        self.assertEqual(result.metadata["document_version"], "8.2")
+        self.assertEqual(result.metadata["revision_date"], "13.11.2025")
+        self.assertEqual(result.metadata["print_date"], "19.11.2026")
+        self.assertEqual(result.metadata["manufacturer_product_code_candidate"], "MFR-001")
+        self.assertNotIn("supplier_sku_candidate", result.metadata)
+        self.assertEqual(result.metadata["supplier_name_candidate"], "Supplier Example Ltd")
+        product_name = next(item for item in result.fields if item.field_supported == "product_name_official")
+        self.assertEqual(product_name.raw_value, "Example reagent with trimethylchlorosilane")
+        storage = next(item for item in result.fields if item.field_supported == "storage_conditions")
+        self.assertEqual(storage.raw_value, "Simpan wadah tertutup rapat di tempat sejuk.")
+        odor = next(item for item in result.fields if item.field_supported == "odor")
+        self.assertEqual(odor.context, "MISSING_EVIDENCE")
+
     def test_rule_extraction_does_not_assign_supplier_master_ids(self):
         from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
         from research.document_verification.rule_extractor import extract_rule_candidates
