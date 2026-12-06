@@ -54,6 +54,8 @@ FIELD_ALIASES: dict[str, tuple[str, ...]] = {
 METADATA_ALIASES: dict[str, tuple[str, ...]] = {
     "document_number": ("document number", "nomor dokumen", "document no", "doc no", "report no", "certificate no", "reference no"),
     "document_version": ("document version", "versi dokumen", "version", "revision", "rev"),
+    "revision_date": (),
+    "print_date": (),
     "issue_date": ("issue date", "tanggal terbit", "date of issue", "issued date"),
     "expiry_date": ("expiry date", "tanggal kedaluwarsa", "expiration date", "valid until", "valid through"),
     "lot_number": ("lot number", "nomor lot", "lot no", "nomor batch", "batch number", "batch no"),
