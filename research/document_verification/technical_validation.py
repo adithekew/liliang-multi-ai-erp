@@ -239,7 +239,7 @@ def detect_candidate_conflicts(
     groups: dict[tuple[str, str, str, str], list[CandidateClaim]] = defaultdict(list)
     for claim in claims:
         key = (
-            canonical_value(claim.supplier_sku),
+            _identifier_key(claim.supplier_sku),
             claim.field.field_supported,
             canonical_value(claim.field.context),
             canonical_value(claim.field.unit),
