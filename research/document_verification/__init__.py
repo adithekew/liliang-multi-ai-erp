@@ -1,3 +1,4 @@
+from .pipeline import DocumentPipelineResult, FieldAssessment, run_c1_pipeline, run_c2_pipeline
 """PT Liliang supplier-document verification research package."""
 from .document_classifier import DocumentTypeClassification, classify_document_type
 from .llm_extractor import (
@@ -47,11 +48,13 @@ __all__ = [
     "DisabledLLMProvider",
     "DocumentExtraction",
     "DocumentMetadataClaim",
+    "DocumentPipelineResult",
     "DocumentTypeClassification",
     "EvidenceRecord",
     "EvidenceReviewStatus",
     "EvidenceType",
     "ExtractedField",
+    "FieldAssessment",
     "GroqJSONProvider",
     "LLMExtractionResult",
     "LLMOutputValidationError",
@@ -75,6 +78,8 @@ __all__ = [
     "extract_with_llm",
     "parse_document_date",
     "reject_ai_decision_fields",
+    "run_c1_pipeline",
+    "run_c2_pipeline",
     "validate_candidate_evidence",
     "validate_llm_payload",
 ]
