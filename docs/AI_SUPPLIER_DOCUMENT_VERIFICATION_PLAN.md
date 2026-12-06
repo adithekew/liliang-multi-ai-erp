@@ -170,15 +170,19 @@ Do not claim scientific validation or production readiness until all of the foll
 
 ## 14. Implementation status — 6 December 2026
 
-The isolated research branch now contains the first runnable software slice:
+The isolated research branch now contains a runnable research software slice:
 
-- PDF text-layer extraction, SHA-256 capture, page/file limits, and optional local Tesseract OCR fallback with explicit warnings.
-- Conservative document-type classification with an abstention path.
-- C1 deterministic labelled-line extraction with page locators and verbatim source lines.
-- C2 structured LLM adapter with exact-quote validation. Groq is blocked by default and requires explicit company data-flow approval flags.
-- C3 deterministic checks for exact supplier-SKU scope, expiry, COA lot/analysis date, certificate scope, and same-field conflicts.
-- Unit tests for schema, parsing, LLM output validation, and Technical validation.
+- PDF text-layer extraction, SHA-256 capture, page/file limits, and local Tesseract OCR fallback with explicit warnings. A dedicated CI run installed Tesseract and passed a scanned-PDF OCR fixture test.
+- Conservative document-type classification with an abstain path.
+- C1 deterministic labelled-line extraction with page locators, verbatim source lines, and page-level metadata quotations.
+- C2 structured LLM adapter with exact-quote validation for both catalog fields and document metadata. Groq is blocked by default and requires explicit company data-flow approval flags.
+- C3 deterministic checks for exact supplier-SKU scope, page-cited expiry, COA lot/analysis date, certificate scope, and same-field conflicts.
+- Integrated C1+C3 and C2+C3 pipeline runners using the same validation rules.
+- Metadata-only experiment manifests that retain source hashes and run configuration without embedding supplier text or extracted values.
+- Two-reviewer gold-label workflow, explicit adjudication, and deterministic group-level train/development/locked-test splitting.
 
-These are implementation capabilities, not experiment results. The optional OCR/LLM dependencies are isolated in `requirements-document-verification.txt`; the ERP's main dependency set and production deployment are unchanged.
+The isolated document-verification CI passed 33 tests, including actual PDF text extraction and Tesseract OCR on generated fixtures. The base ERP CI also passed its integration and unit-test suite after the C1/C2/C3 orchestration fix. Subsequent gold-label tests are running on the latest branch head.
 
-The CI run for the initial parser and evaluation tests completed successfully; the newest metadata-provenance refinements are awaiting their own CI result. No real supplier PDF has been processed by C1/C2/C3 in this branch, and no accuracy, time-saving, or readiness claim is made.
+These are implementation and synthetic-fixture test results, not company-document experiment results. Optional OCR/LLM dependencies are isolated in `requirements-document-verification.txt`; the ERP's main dependency set, Neon schema, and production deployment are unchanged.
+
+No real supplier PDF has yet been processed by C1/C2/C3. The 1,452 imported catalog rows remain pending Technical verification, and the original PDF must be recovered from an authorized source before it can enter the locked research corpus. No accuracy, time-saving, or production-readiness claim is made.
