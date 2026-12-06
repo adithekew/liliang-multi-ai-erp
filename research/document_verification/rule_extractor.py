@@ -10,7 +10,6 @@ from .pdf_ingestion import PDFExtractionResult
 from .schema import DocumentExtraction, DocumentMetadataClaim, ExtractedField
 
 
-# Explicit bilingual aliases only. Unknown or ambiguous labels are not inferred.
 FIELD_ALIASES: dict[str, tuple[str, ...]] = {
     "supplier_name": ("supplier name", "nama pemasok", "perusahaan"),
     "product_name_official": ("product name", "nama produk", "material name", "trade name"),
@@ -21,8 +20,8 @@ FIELD_ALIASES: dict[str, tuple[str, ...]] = {
     "intended_application": ("intended application", "penggunaan yang relevan", "penggunaan yang teridentifikasi", "recommended application", "application"),
     "product_description_verbatim": ("product description", "deskripsi produk", "description"),
     "composition_ingredient": ("composition", "komposisi bahan", "nama bahan", "ingredient", "ingredients", "chemical name"),
-    "composition_cas": ("cas number", "nomor cas", "cas no", "no-cas", "no cas", "cas registry number"),
-    "composition_percentage": ("composition percentage", "konsentrasi", "assay", "purity"),
+    "composition_cas": ("cas number", "nomor cas", "cas no", "cas registry number"),
+    "composition_percentage": ("composition percentage", "assay", "purity"),
     "color": ("colour", "color", "warna"),
     "odor": ("odour", "odor", "bau"),
     "appearance": ("appearance", "tampilan"),
@@ -79,7 +78,6 @@ DOCUMENT_TITLE_CUES = {
     "material safety data sheet",
     "msds",
 }
-
 PH_PATTERN = re.compile(
     r"^\s*(?P<label>pH(?:\s+value)?)\s*(?::|=)?\s+(?P<value>.+?)\s*$",
     re.IGNORECASE,
@@ -104,7 +102,6 @@ class RuleExtractionResult:
         supplier_sku: str,
         internal_sku: str | None = None,
     ) -> DocumentExtraction:
-        """Attach only IDs resolved from approved master data by the caller."""
         if self.classification.evidence_type is None:
             raise ValueError("Document type is ambiguous; Technical must classify it first")
         if not supplier_id.strip() or not supplier_sku.strip():
@@ -130,9 +127,8 @@ class RuleExtractionResult:
 
 def _line_value(line: str, aliases: tuple[str, ...]) -> tuple[str, str] | None:
     for alias in sorted(aliases, key=len, reverse=True):
-        escaped = re.escape(alias)
         pattern = re.compile(
-            rf"^\s*(?P<label>{escaped})\s*(?::|=|\t+|\s{{2,}})\s*(?P<value>.+?)\s*$",
+            rf"^\s*(?P<label>{re.escape(alias)})\s*(?::|=|\t+|\s{{2,}})\s*(?P<value>.+?)\s*$",
             re.IGNORECASE,
         )
         match = pattern.match(line)
@@ -146,7 +142,6 @@ def _standalone_label_value(
     line_index: int,
     aliases: tuple[str, ...],
 ) -> tuple[str, str] | None:
-    """Read a next-line value only after an exact, known label."""
     current = lines[line_index].strip().rstrip(":").strip().casefold()
     if current not in {alias.casefold() for alias in aliases}:
         return None
@@ -168,12 +163,23 @@ def _context_for(label: str, line: str) -> str:
     return "DOCUMENT_STATEMENT"
 
 
+def _clean_value(value: str) -> str:
+    return value.strip().lstrip(":").strip()
+
+
+def _next_nonempty_line(lines: list[str], start_index: int) -> tuple[int, str] | None:
+    for index in range(start_index, len(lines)):
+        value = lines[index].strip()
+        if value:
+            return index, value
+    return None
+
+
 def extract_rule_candidates(
     pdf: PDFExtractionResult,
     *,
     minimum_classification_score: int = 2,
 ) -> RuleExtractionResult:
-    """Run C1 over page text; return evidence candidates, not approved catalog data."""
     classification = classify_document_type(
         pdf.combined_text,
         minimum_score=minimum_classification_score,
@@ -203,7 +209,6 @@ def extract_rule_candidates(
                     )
                 )
 
-            matched_field = False
             for field_name, aliases in FIELD_ALIASES.items():
                 result = _line_value(line, aliases)
                 if result is None:
@@ -212,25 +217,41 @@ def extract_rule_candidates(
                     match = PH_PATTERN.match(line)
                     if match:
                         result = (match.group("label"), match.group("value"))
-                if result is None:
+                if result is None or not result[1].strip():
                     continue
-                label, value = result
-                if not value.strip():
-                    continue
+
+                label, source_value = result
+                raw_value = _clean_value(source_value)
                 verbatim = line
-                if value.strip() != line and result[0] == line:
-                    verbatim = f"{line}\n{value.strip()}"
+                if result[0] == line:
+                    verbatim = f"{line}\n{source_value.strip()}"
+                    continuation = _next_nonempty_line(lines, line_index + 2)
+                    if continuation is not None:
+                        _, continuation_text = continuation
+                        if (
+                            (field_name == "product_name_official" and raw_value.casefold().endswith(("with", "and", "of")))
+                            or field_name in {"storage_conditions", "intended_application"}
+                        ):
+                            raw_value = f"{raw_value} {continuation_text}".strip()
+                            verbatim = f"{verbatim}\n{continuation_text}"
+
+                unavailable = raw_value.casefold().strip().rstrip(".") in {
+                    "data tidak tersedia",
+                    "tidak tersedia",
+                    "not available",
+                    "no data available",
+                }
                 fields.append(
                     ExtractedField(
                         field_supported=field_name,
-                        raw_value=value.strip(),
+                        raw_value=raw_value,
                         verbatim_value=verbatim,
                         page_or_section=f"Page {page.page_number}",
-                        context=_context_for(label, verbatim),
+                        context="MISSING_EVIDENCE" if unavailable else _context_for(label, verbatim),
                         extraction_method="RULE",
+                        warnings=("Source explicitly states that data is unavailable",) if unavailable else (),
                     )
                 )
-                matched_field = True
                 break
 
             for metadata_name, aliases in METADATA_ALIASES.items():
@@ -241,20 +262,31 @@ def extract_rule_candidates(
                     special_match = SPECIAL_METADATA_PATTERNS[metadata_name].match(line)
                     if special_match:
                         result = (metadata_name, special_match.group("value"))
-                if result is not None and result[1].strip():
-                    metadata.setdefault(metadata_name, result[1].strip())
-                    verbatim = line
-                    if result[0] == line:
-                        verbatim = f"{line}\n{result[1].strip()}"
-                    metadata_evidence.append(
-                        DocumentMetadataClaim(
-                            metadata_field=metadata_name,
-                            raw_value=result[1].strip(),
-                            verbatim_value=verbatim,
-                            page_or_section=f"Page {page.page_number}",
-                            extraction_method="RULE",
-                        )
+                if result is None or not result[1].strip():
+                    continue
+
+                source_value = result[1].strip()
+                metadata_value = _clean_value(source_value)
+                verbatim = line
+                if result[0] == line:
+                    verbatim = f"{line}\n{source_value}"
+                    if metadata_name == "product_name_candidate" and metadata_value.casefold().endswith(("with", "and", "of")):
+                        continuation = _next_nonempty_line(lines, line_index + 2)
+                        if continuation is not None:
+                            _, continuation_text = continuation
+                            metadata_value = f"{metadata_value} {continuation_text}".strip()
+                            verbatim = f"{verbatim}\n{continuation_text}"
+
+                metadata.setdefault(metadata_name, metadata_value)
+                metadata_evidence.append(
+                    DocumentMetadataClaim(
+                        metadata_field=metadata_name,
+                        raw_value=metadata_value,
+                        verbatim_value=verbatim,
+                        page_or_section=f"Page {page.page_number}",
+                        extraction_method="RULE",
                     )
+                )
 
     return RuleExtractionResult(
         source_file_name=pdf.source_file_name,
