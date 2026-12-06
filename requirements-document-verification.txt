@@ -1,0 +1,10 @@
+# Optional dependencies for the isolated supplier-document research package.
+# Install only in the approved private/offline research environment:
+#   pip install -r requirements-document-verification.txt
+#
+# Tesseract OCR is an OS-level executable and is not installed by pip.
+# Install the Tesseract binary and the required language packs separately.
+PyMuPDF>=1.24,<2
+Pillow>=10,<13
+pytesseract>=0.3.13,<1
+groq>=0.11,<2
