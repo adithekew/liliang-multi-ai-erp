@@ -7,7 +7,7 @@ from typing import Mapping
 
 from .document_classifier import DocumentTypeClassification, classify_document_type
 from .pdf_ingestion import PDFExtractionResult
-from .schema import DocumentExtraction, EvidenceType, ExtractedField
+from .schema import DocumentExtraction, DocumentMetadataClaim, EvidenceType, ExtractedField
 
 
 # Only explicit labels are accepted. Values are not translated, converted, or
@@ -76,6 +76,7 @@ class RuleExtractionResult:
     classification: DocumentTypeClassification
     fields: tuple[ExtractedField, ...]
     metadata: Mapping[str, str]
+    metadata_evidence: tuple[DocumentMetadataClaim, ...]
     page_count: int
     extraction_method: str = "C1_RULE_BASELINE"
 
@@ -146,6 +147,7 @@ def extract_rule_candidates(
     )
     fields: list[ExtractedField] = []
     metadata: dict[str, str] = {}
+    metadata_evidence: list[DocumentMetadataClaim] = []
 
     for page in pdf.pages:
         if not page.text.strip():
@@ -186,6 +188,15 @@ def extract_rule_candidates(
                 result = _line_value(line, aliases)
                 if result is not None and result[1].strip():
                     metadata.setdefault(metadata_name, result[1].strip())
+                    metadata_evidence.append(
+                        DocumentMetadataClaim(
+                            metadata_field=metadata_name,
+                            raw_value=result[1].strip(),
+                            verbatim_value=line,
+                            page_or_section=f"Page {page.page_number}",
+                            extraction_method="RULE",
+                        )
+                    )
 
             if not matched_field:
                 continue
@@ -196,5 +207,6 @@ def extract_rule_candidates(
         classification=classification,
         fields=tuple(fields),
         metadata=metadata,
+        metadata_evidence=tuple(metadata_evidence),
         page_count=pdf.page_count,
     )
