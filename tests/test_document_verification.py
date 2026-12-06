@@ -248,6 +248,7 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
         self.assertEqual(result.classification.evidence_type, EvidenceType.COA)
         self.assertEqual(result.metadata["supplier_sku_candidate"], "SUP-009")
         self.assertEqual(result.metadata["lot_number"], "LOT-2026-04")
+        self.assertTrue(any(item.metadata_field == "lot_number" and item.has_traceable_evidence for item in result.metadata_evidence))
         ph_fields = [item for item in result.fields if item.field_supported == "ph_value"]
         self.assertEqual(len(ph_fields), 2)
         self.assertEqual(ph_fields[0].raw_value, "5.4")
@@ -455,6 +456,33 @@ class TechnicalValidationTests(unittest.TestCase):
             ),
         )
         self.assertEqual(result.finding, CandidateFinding.NEEDS_HUMAN_REVIEW)
+
+    def test_complete_coa_evidence_passes_only_after_metadata_quotes_are_linked(self):
+        from research.document_verification.technical_validation import (
+            TechnicalValidationContext,
+            validate_candidate_evidence,
+        )
+        result = validate_candidate_evidence(
+            self.field,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.COA,
+                expected_supplier_sku="SKU-01",
+                observed_supplier_sku="SKU-01",
+                supplier_sku_evidence=DocumentMetadataClaim(
+                    "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
+                ),
+                lot_number="LOT-01",
+                lot_number_evidence=DocumentMetadataClaim(
+                    "lot_number", "LOT-01", "Lot No: LOT-01", "Page 1"
+                ),
+                analysis_date="01/12/2026",
+                analysis_date_evidence=DocumentMetadataClaim(
+                    "analysis_date", "01/12/2026", "Date of Analysis: 01/12/2026", "Page 1"
+                ),
+            ),
+        )
+        self.assertEqual(result.finding, CandidateFinding.SUPPORTED_CANDIDATE)
+        self.assertFalse(result.blocking)
 
     def test_conflicting_values_are_detected_with_same_context_and_unit(self):
         from research.document_verification.technical_validation import (
