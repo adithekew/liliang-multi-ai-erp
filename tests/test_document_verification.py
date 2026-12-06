@@ -762,6 +762,28 @@ class TechnicalValidationTests(unittest.TestCase):
         self.assertEqual(passed.finding, CandidateFinding.SUPPORTED_CANDIDATE)
         self.assertEqual(mismatch.finding, CandidateFinding.SCOPE_MISMATCH_CANDIDATE)
 
+    def test_explicitly_unavailable_source_value_is_missing_evidence(self):
+        from research.document_verification.technical_validation import (
+            TechnicalValidationContext,
+            validate_candidate_evidence,
+        )
+        unavailable = ExtractedField(
+            field_supported="odor",
+            raw_value="Data tidak tersedia",
+            verbatim_value="Bau\\nData tidak tersedia",
+            page_or_section="Page 1",
+            context="MISSING_EVIDENCE",
+        )
+        result = validate_candidate_evidence(
+            unavailable,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.SDS,
+                expected_supplier_sku="SKU-01",
+                observed_supplier_sku=None,
+            ),
+        )
+        self.assertEqual(result.finding, CandidateFinding.MISSING_EVIDENCE)
+
     def test_expired_certificate_is_flagged_not_approved(self):
         from datetime import date
         from research.document_verification.technical_validation import (
