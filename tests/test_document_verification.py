@@ -209,6 +209,60 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
                 source_file_name="not-a-pdf.txt",
             )
 
+    @unittest.skipUnless(
+        __import__("importlib").util.find_spec("pymupdf"),
+        "optional PyMuPDF dependency is not installed in the base ERP CI",
+    )
+    def test_pdf_text_layer_extraction_and_sha256(self):
+        import pymupdf
+        from hashlib import sha256
+        from research.document_verification.pdf_ingestion import extract_pdf_bytes
+        document = pymupdf.open()
+        page = document.new_page()
+        page.insert_text(
+            (72, 72),
+            "TECHNICAL DATA SHEET\\nSupplier SKU: SKU-01\\nPhysical form: Powder",
+        )
+        pdf_bytes = document.tobytes()
+        document.close()
+
+        result = extract_pdf_bytes(
+            pdf_bytes,
+            source_file_name="../private/supplier-tds.pdf",
+            min_text_characters=20,
+        )
+        self.assertEqual(result.source_file_name, "supplier-tds.pdf")
+        self.assertEqual(result.file_sha256, sha256(pdf_bytes).hexdigest())
+        self.assertEqual(result.text_layer_page_count, 1)
+        self.assertIn("Physical form: Powder", result.combined_text)
+
+    @unittest.skipUnless(
+        __import__("importlib").util.find_spec("pymupdf"),
+        "optional PyMuPDF dependency is not installed in the base ERP CI",
+    )
+    def test_pdf_ocr_fallback_accepts_a_local_custom_engine(self):
+        import pymupdf
+        from research.document_verification.pdf_ingestion import extract_pdf_bytes
+        document = pymupdf.open()
+        document.new_page()
+        pdf_bytes = document.tobytes()
+        document.close()
+
+        class FakeLocalOCR:
+            method_name = "OCR_TEST_DOUBLE"
+
+            def __call__(self, page):
+                return "Recovered text from a scanned supplier page"
+
+        result = extract_pdf_bytes(
+            pdf_bytes,
+            source_file_name="scanned.pdf",
+            ocr_engine=FakeLocalOCR(),
+        )
+        self.assertEqual(result.ocr_page_count, 1)
+        self.assertEqual(result.pages[0].extraction_method, "OCR_TEST_DOUBLE")
+        self.assertIn("Recovered text", result.pages[0].text)
+
     def test_classifier_identifies_clear_tds_and_abstains_on_unknown(self):
         from research.document_verification.document_classifier import classify_document_type
         tds = classify_document_type(
