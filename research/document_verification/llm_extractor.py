@@ -120,7 +120,7 @@ class LLMExtractionResult:
             supplier_id=supplier_id,
             supplier_sku=supplier_sku,
             internal_sku=internal_sku,
-            document_title=None,
+            document_title=self.metadata.get("document_title_candidate"),
             document_number=self.metadata.get("document_number"),
             document_version=self.metadata.get("document_version"),
             issue_date=self.metadata.get("issue_date"),
