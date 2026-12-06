@@ -197,7 +197,7 @@ def extract_rule_candidates(
             if not line:
                 continue
 
-            if line.casefold().rstrip(":").strip() in DOCUMENT_TITLE_CUES and line_index < 5:
+            if line.casefold().rstrip(":").strip() in DOCUMENT_TITLE_CUES and line_index < 30:
                 metadata.setdefault("document_title_candidate", line)
                 metadata_evidence.append(
                     DocumentMetadataClaim(
