@@ -360,6 +360,9 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
                 PDFPageText(
                     page_number=1,
                     text=(
+                        "Sigma T6381\\n"
+                        "Halaman 1 dari 14\\n"
+                        "The life science business of Merck\\n"
                         "LEMBAR DATA KESELAMATAN\\n"
                         "Versi 8.2\\n"
                         "Revisi tanggal 13.11.2025\\n"
@@ -388,6 +391,7 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
         )
         result = extract_rule_candidates(pdf)
         self.assertEqual(result.classification.evidence_type, EvidenceType.SDS)
+        self.assertEqual(result.metadata["document_title_candidate"], "LEMBAR DATA KESELAMATAN")
         self.assertEqual(result.metadata["document_version"], "8.2")
         self.assertEqual(result.metadata["revision_date"], "13.11.2025")
         self.assertEqual(result.metadata["print_date"], "19.11.2026")
