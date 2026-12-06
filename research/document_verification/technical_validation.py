@@ -30,6 +30,7 @@ CERTIFICATE_TYPES = frozenset(
         EvidenceType.REGULATORY,
     }
 )
+EXPIRY_REQUIRED_TYPES = frozenset({EvidenceType.HALAL_CERT})
 CONTROLLED_CLAIM_FIELDS = frozenset(
     {
         "allergen_status",
@@ -198,7 +199,7 @@ def validate_candidate_evidence(
                 field.field_supported,
             )
 
-    if context.evidence_type in CERTIFICATE_TYPES:
+    if context.evidence_type in EXPIRY_REQUIRED_TYPES:
         if not context.expiry_date:
             return ValidationFinding(
                 CandidateFinding.NEEDS_HUMAN_REVIEW,
