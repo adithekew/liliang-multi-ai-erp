@@ -70,11 +70,15 @@ def compare_independent_labels(
     if first.reviewer_code == second.reviewer_code:
         raise ValueError("Independent labels must come from two different reviewers")
     if (
-        first.document_sha256 != second.document_sha256
+        first.document_sha256.lower() != second.document_sha256.lower()
+        or first.split_group_id != second.split_group_id
         or first.field_supported != second.field_supported
         or canonical_value(first.context) != canonical_value(second.context)
+        or first.review_round != second.review_round
     ):
-        raise ValueError("Reviewer labels must refer to the same document, field and context")
+        raise ValueError(
+            "Reviewer labels must refer to the same document, group, field, context and review round"
+        )
     if (
         canonical_value(first.value) == canonical_value(second.value)
         and canonical_value(first.verbatim_value) == canonical_value(second.verbatim_value)
