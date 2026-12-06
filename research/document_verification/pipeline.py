@@ -8,7 +8,7 @@ from typing import Sequence
 from .llm_extractor import LLMExtractionResult, StructuredJSONProvider, extract_with_llm
 from .pdf_ingestion import PDFExtractionResult
 from .rule_extractor import RuleExtractionResult, extract_rule_candidates
-from .schema import CandidateFinding, EvidenceType, ExtractedField
+from .schema import CandidateFinding, DocumentMetadataClaim, EvidenceType, ExtractedField
 from .technical_validation import (
     CandidateClaim,
     ValidationFinding,
@@ -40,7 +40,7 @@ def _assess_fields(
     *,
     evidence_type: EvidenceType | None,
     fields: Sequence[ExtractedField],
-    metadata_evidence,
+    metadata_evidence: Sequence[DocumentMetadataClaim],
     expected_supplier_sku: str | None,
     as_of_date: date | None,
     certificate_scope_match: bool | None,
@@ -69,7 +69,7 @@ def _assess_fields(
 def _conflicts(
     *,
     fields: Sequence[ExtractedField],
-    metadata_evidence,
+    metadata_evidence: Sequence[DocumentMetadataClaim],
     source_document_id: str,
 ) -> tuple[ValidationFinding, ...]:
     sku_claim = next(
@@ -150,6 +150,7 @@ def run_c2_pipeline(
         conflicts=_conflicts(
             fields=extraction.fields,
             metadata_evidence=extraction.metadata_evidence,
+            source_document_id=pdf.file_sha256,
         ),
         warnings=pdf.warnings,
         model_version=extraction.model_version,
