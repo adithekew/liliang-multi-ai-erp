@@ -568,6 +568,96 @@ class IntegratedPipelineTests(unittest.TestCase):
         )
 
 
+class GoldStandardAndSplitTests(unittest.TestCase):
+    def _label(self, reviewer, value="Powder", quote="Physical form: Powder"):
+        from research.document_verification.gold_standard import ReviewerFieldLabel
+        return ReviewerFieldLabel(
+            document_sha256="a" * 64,
+            split_group_id="supplier-group-001",
+            field_supported="physical_form",
+            value=value,
+            verbatim_value=quote,
+            page_or_section="Page 2, Physical properties",
+            reviewer_code=reviewer,
+            review_round="round-1",
+            context="DOCUMENT_STATEMENT",
+        )
+
+    def test_independent_reviewers_can_finalize_matching_labels(self):
+        from research.document_verification.gold_standard import (
+            AgreementStatus,
+            compare_independent_labels,
+            finalize_agreed_labels,
+        )
+        first = self._label("TECH-01")
+        second = self._label("TECH-02")
+        self.assertEqual(
+            compare_independent_labels(first, second),
+            AgreementStatus.AGREED,
+        )
+        gold = finalize_agreed_labels(first, second)
+        self.assertEqual(gold.agreement_status, AgreementStatus.AGREED)
+        self.assertEqual(len(gold.reviewer_codes), 2)
+
+    def test_disagreement_requires_a_distinct_adjudicator(self):
+        from research.document_verification.gold_standard import (
+            AgreementStatus,
+            adjudicate_labels,
+            compare_independent_labels,
+            finalize_agreed_labels,
+        )
+        first = self._label("TECH-01", "Powder", "Physical form: Powder")
+        second = self._label("TECH-02", "Liquid", "Physical form: Liquid")
+        self.assertEqual(
+            compare_independent_labels(first, second),
+            AgreementStatus.PENDING_ADJUDICATION,
+        )
+        with self.assertRaises(ValueError):
+            finalize_agreed_labels(first, second)
+        gold = adjudicate_labels(
+            first,
+            second,
+            adjudicated_value="Powder",
+            adjudicated_verbatim_value="Physical form: Powder",
+            adjudicated_page_or_section="Page 2",
+            adjudicator_code="TECH-LEAD",
+        )
+        self.assertEqual(gold.agreement_status, AgreementStatus.ADJUDICATED)
+        self.assertEqual(gold.adjudicator_code, "TECH-LEAD")
+
+    def test_same_person_cannot_supply_both_independent_labels(self):
+        from research.document_verification.gold_standard import compare_independent_labels
+        with self.assertRaises(ValueError):
+            compare_independent_labels(self._label("TECH-01"), self._label("TECH-01"))
+
+    def test_group_split_is_deterministic_and_has_no_supplier_group_leakage(self):
+        from research.document_verification.gold_standard import split_documents_by_group
+        groups = {
+            "doc-a": "supplier-01",
+            "doc-b": "supplier-01",
+            "doc-c": "supplier-02",
+            "doc-d": "supplier-03",
+            "doc-e": "supplier-04",
+            "doc-f": "supplier-05",
+            "doc-g": "supplier-06",
+        }
+        first = split_documents_by_group(groups, seed=19)
+        second = split_documents_by_group(groups, seed=19)
+        self.assertEqual(first, second)
+        group_assignments = {}
+        for document_id, group_id in groups.items():
+            group_assignments.setdefault(group_id, set()).add(first[document_id])
+        self.assertTrue(all(len(splits) == 1 for splits in group_assignments.values()))
+        self.assertEqual(set(first.values()), {"train", "development", "locked_test"})
+
+    def test_group_split_requires_three_independent_groups(self):
+        from research.document_verification.gold_standard import split_documents_by_group
+        with self.assertRaises(ValueError):
+            split_documents_by_group(
+                {"doc-a": "supplier-01", "doc-b": "supplier-01", "doc-c": "supplier-02"}
+            )
+
+
 class TechnicalValidationTests(unittest.TestCase):
     def setUp(self):
         self.field = ExtractedField(
