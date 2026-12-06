@@ -173,15 +173,15 @@ Do not claim scientific validation or production readiness until all of the foll
 The isolated research branch now contains a runnable research software slice:
 
 - PDF text-layer extraction, SHA-256 capture, page/file limits, and local Tesseract OCR fallback with explicit warnings. A dedicated CI run installed Tesseract and passed a scanned-PDF OCR fixture test.
-- Conservative document-type classification with an abstain path.
-- C1 deterministic labelled-line extraction with page locators, verbatim source lines, and page-level metadata quotations.
+- Conservative document-type classification with an abstain path, including Indonesian SDS headings.
+- C1 deterministic English/Indonesian labelled-line extraction with page locators, verbatim source lines, page-level metadata quotations, and explicit missing-evidence flags.
 - C2 structured LLM adapter with exact-quote validation for both catalog fields and document metadata. Groq is blocked by default and requires explicit company data-flow approval flags.
 - C3 deterministic checks for exact supplier-SKU scope, page-cited expiry, COA lot/analysis date, certificate scope, and same-field conflicts.
 - Integrated C1+C3 and C2+C3 pipeline runners using the same validation rules.
 - Metadata-only experiment manifests that retain source hashes and run configuration without embedding supplier text or extracted values.
 - Two-reviewer gold-label workflow, explicit adjudication, and deterministic group-level train/development/locked-test splitting.
 
-The isolated document-verification CI passed 33 tests, including actual PDF text extraction and Tesseract OCR on generated fixtures. The base ERP CI also passed its integration and unit-test suite after the C1/C2/C3 orchestration fix. Subsequent gold-label tests are running on the latest branch head.
+The isolated document-verification CI passed 41 tests, including actual PDF text extraction, Tesseract OCR on generated fixtures, bilingual Indonesian SDS parsing, and missing-evidence handling. The base ERP CI also passed its integration and unit-test suite after the C1/C2/C3 orchestration fix. Subsequent gold-label tests are running on the latest branch head.
 
 These are implementation and synthetic-fixture test results, not company-document experiment results. Optional OCR/LLM dependencies are isolated in `requirements-document-verification.txt`; the ERP's main dependency set, Neon schema, and production deployment are unchanged.
 
