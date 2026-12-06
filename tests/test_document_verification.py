@@ -1,5 +1,6 @@
 import unittest
 import importlib.util
+import shutil
 
 from research.document_verification.evaluation import (
     evaluate_field_extraction,
@@ -263,6 +264,40 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
         self.assertEqual(result.ocr_page_count, 1)
         self.assertEqual(result.pages[0].extraction_method, "OCR_TEST_DOUBLE")
         self.assertIn("Recovered text", result.pages[0].text)
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("pymupdf") and shutil.which("tesseract"),
+        "PyMuPDF and local Tesseract are required for the OCR integration test",
+    )
+    def test_tesseract_ocr_reads_a_scanned_pdf_page(self):
+        from io import BytesIO
+        from PIL import Image, ImageDraw, ImageFont
+        import pymupdf
+        from research.document_verification.pdf_ingestion import extract_pdf_bytes
+
+        image = Image.new("RGB", (1800, 600), "white")
+        draw = ImageDraw.Draw(image)
+        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        font = ImageFont.truetype(font_path, 78)
+        draw.text((80, 90), "TECHNICAL DATA SHEET", fill="black", font=font)
+        draw.text((80, 270), "Physical form: Powder", fill="black", font=font)
+        image_buffer = BytesIO()
+        image.save(image_buffer, format="PNG")
+
+        document = pymupdf.open()
+        page = document.new_page(width=900, height=300)
+        page.insert_image(page.rect, stream=image_buffer.getvalue())
+        pdf_bytes = document.tobytes()
+        document.close()
+
+        result = extract_pdf_bytes(
+            pdf_bytes,
+            source_file_name="scanned-tds.pdf",
+            min_text_characters=20,
+        )
+        self.assertEqual(result.ocr_page_count, 1)
+        self.assertEqual(result.pages[0].extraction_method, "OCR_TESSERACT")
+        self.assertIn("Powder", result.pages[0].text)
 
     def test_classifier_identifies_clear_tds_and_abstains_on_unknown(self):
         from research.document_verification.document_classifier import classify_document_type
