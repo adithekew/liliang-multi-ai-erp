@@ -1,11 +1,11 @@
 """Domain schema for the PT Liliang supplier-document research pilot.
 
 This module mirrors the 23 November 2026 supplier-catalog guide. AI findings
-are advisory; official product/evidence statuses remain human-controlled.
+are advisory; official catalog/evidence decisions remain human-controlled.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 import re
 
@@ -49,91 +49,50 @@ class CandidateFinding(StrEnum):
 
 # Exact field vocabulary from 01_SUPPLIER_CATALOG (A:BD) in the guide.
 SUPPLIER_CATALOG_FIELDS = (
-    "supplier_id",
-    "supplier_name",
-    "supplier_sku",
-    "manufacturer_name",
-    "manufacturer_product_name",
-    "internal_sku",
-    "product_name_official",
-    "product_type",
-    "product_grade",
-    "physical_form",
-    "intended_application",
-    "product_description_verbatim",
-    "composition_ingredient",
-    "composition_cas",
-    "composition_percentage",
-    "flavor_profile",
-    "color",
-    "odor",
-    "appearance",
-    "solubility",
-    "ph_value",
-    "ph_conditions",
-    "density_value",
-    "density_unit",
-    "specific_gravity",
-    "melting_point_c",
-    "boiling_point_c",
-    "flash_point_c",
-    "moisture_pct",
-    "shelf_life_months",
-    "storage_conditions",
-    "country_of_origin",
-    "allergen_status",
-    "gmo_status",
-    "halal_status",
-    "halal_certificate_id",
-    "kosher_status",
-    "food_grade_status",
-    "pharma_grade_status",
-    "regulatory_standard",
-    "packaging_size",
-    "packaging_unit",
-    "moq",
-    "moq_unit",
-    "lead_time_days",
-    "tds_evidence_id",
-    "coa_evidence_id",
-    "sds_evidence_id",
-    "supplier_revision",
-    "effective_date",
-    "source_record_date",
-    "technical_verification_status",
-    "verified_by_role",
-    "verified_at",
-    "unresolved_questions",
-    "notes",
+    "supplier_id", "supplier_name", "supplier_sku", "manufacturer_name",
+    "manufacturer_product_name", "internal_sku", "product_name_official",
+    "product_type", "product_grade", "physical_form", "intended_application",
+    "product_description_verbatim", "composition_ingredient", "composition_cas",
+    "composition_percentage", "flavor_profile", "color", "odor", "appearance",
+    "solubility", "ph_value", "ph_conditions", "density_value", "density_unit",
+    "specific_gravity", "melting_point_c", "boiling_point_c", "flash_point_c",
+    "moisture_pct", "shelf_life_months", "storage_conditions", "country_of_origin",
+    "allergen_status", "gmo_status", "halal_status", "halal_certificate_id",
+    "kosher_status", "food_grade_status", "pharma_grade_status", "regulatory_standard",
+    "packaging_size", "packaging_unit", "moq", "moq_unit", "lead_time_days",
+    "tds_evidence_id", "coa_evidence_id", "sds_evidence_id", "supplier_revision",
+    "effective_date", "source_record_date", "technical_verification_status",
+    "verified_by_role", "verified_at", "unresolved_questions", "notes",
 )
 
 # Exact field vocabulary from 02_TECHNICAL_EVIDENCE (A:T) in the guide.
 TECHNICAL_EVIDENCE_FIELDS = (
-    "evidence_id",
-    "internal_sku",
-    "supplier_id",
-    "supplier_sku",
-    "evidence_type",
-    "document_title",
-    "document_number",
-    "document_version",
-    "issue_date",
-    "expiry_date",
-    "page_or_section",
-    "field_supported",
-    "verbatim_value",
-    "source_file_name",
-    "private_storage_uri",
-    "file_sha256",
-    "review_status",
-    "reviewed_by_role",
-    "review_date",
-    "discrepancy_note",
+    "evidence_id", "internal_sku", "supplier_id", "supplier_sku", "evidence_type",
+    "document_title", "document_number", "document_version", "issue_date", "expiry_date",
+    "page_or_section", "field_supported", "verbatim_value", "source_file_name",
+    "private_storage_uri", "file_sha256", "review_status", "reviewed_by_role",
+    "review_date", "discrepancy_note",
 )
 
-# AI-generated payloads must never set these official decision/audit fields.
+# These fields may be extracted as candidate claims inside an evidence list, but
+# an LLM must not write them directly into the authoritative workbook/ERP row.
+# Supplier/internal IDs are resolved from approved master data, and status or
+# approval fields are assigned only by the authorized Technical workflow.
 HUMAN_CONTROLLED_FIELDS = frozenset(
     {
+        "supplier_id",
+        "internal_sku",
+        "allergen_status",
+        "gmo_status",
+        "halal_status",
+        "halal_certificate_id",
+        "kosher_status",
+        "food_grade_status",
+        "pharma_grade_status",
+        "regulatory_standard",
+        "tds_evidence_id",
+        "coa_evidence_id",
+        "sds_evidence_id",
         "technical_verification_status",
         "verified_by_role",
         "verified_at",
@@ -222,11 +181,11 @@ class EvidenceRecord:
 
 
 def reject_ai_decision_fields(payload: dict) -> None:
-    """Prevent an AI payload from writing official Technical decisions."""
+    """Prevent an AI payload from writing authoritative workbook fields."""
     forbidden = HUMAN_CONTROLLED_FIELDS.intersection(payload)
     if forbidden:
         raise ValueError(
-            "AI output cannot set human-controlled fields: "
+            "AI output cannot directly set human/master-controlled fields: "
             + ", ".join(sorted(forbidden))
         )
 
