@@ -458,6 +458,33 @@ class IntegratedPipelineTests(unittest.TestCase):
             CandidateFinding.NEEDS_HUMAN_REVIEW,
         )
 
+    def test_run_manifest_contains_provenance_but_no_source_content(self):
+        from research.document_verification.manifest import (
+            build_run_manifest,
+            manifest_fingerprint,
+        )
+        from research.document_verification.pipeline import run_c1_pipeline
+        pdf = self._pdf(
+            "TECHNICAL DATA SHEET\\n"
+            "Supplier SKU: SKU-01\\n"
+            "Physical form: Powder"
+        )
+        _, result = run_c1_pipeline(pdf, expected_supplier_sku="SKU-01")
+        manifest = build_run_manifest(
+            pdf,
+            result,
+            run_id="RUN-TEST-001",
+            dataset_version="fixture-v1",
+            split="exploratory",
+            code_commit="test-commit",
+            prompt_version=None,
+        )
+        serialized = str(manifest)
+        self.assertEqual(manifest["source_sha256"], pdf.file_sha256)
+        self.assertNotIn("Physical form: Powder", serialized)
+        self.assertNotIn("pipeline-fixture.pdf", serialized)
+        self.assertEqual(len(manifest_fingerprint(manifest)), 64)
+
     def test_c2_pipeline_uses_same_c3_validation(self):
         from research.document_verification.pipeline import run_c2_pipeline
 
