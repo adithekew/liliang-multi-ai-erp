@@ -179,6 +179,12 @@ def validate_llm_payload(
         "analysis_date",
         "supplier_sku_candidate",
         "product_name_candidate",
+        "document_title_candidate",
+        "supplier_name_candidate",
+        "brand_candidate",
+        "manufacturer_product_code_candidate",
+        "revision_date",
+        "print_date",
     }
     unexpected_metadata = set(raw_metadata) - allowed_metadata
     if unexpected_metadata:
@@ -352,6 +358,12 @@ def extract_with_llm(
                     "analysis_date": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
                     "supplier_sku_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
                     "product_name_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "document_title_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "supplier_name_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "brand_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "manufacturer_product_code_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "revision_date": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "print_date": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
                 },
                 "fields": [
                     {
