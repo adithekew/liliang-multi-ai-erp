@@ -70,6 +70,7 @@ def _conflicts(
     *,
     fields: Sequence[ExtractedField],
     metadata_evidence,
+    source_document_id: str,
 ) -> tuple[ValidationFinding, ...]:
     sku_claim = next(
         (item for item in metadata_evidence if item.metadata_field == "supplier_sku_candidate"),
@@ -81,7 +82,7 @@ def _conflicts(
         CandidateClaim(
             supplier_sku=sku_claim.raw_value,
             field=field,
-            source_document_id=sku_claim.verbatim_value,
+            source_document_id=source_document_id,
         )
         for field in fields
     )
@@ -114,6 +115,7 @@ def run_c1_pipeline(
         conflicts=_conflicts(
             fields=extraction.fields,
             metadata_evidence=extraction.metadata_evidence,
+            source_document_id=pdf.file_sha256,
         ),
         warnings=pdf.warnings,
     )
