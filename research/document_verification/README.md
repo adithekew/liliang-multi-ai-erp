@@ -38,6 +38,7 @@ python -m unittest tests.test_document_verification -v
 - C2 can be run end-to-end with `run_c2_pipeline(pdf_result, expected_supplier_sku=..., provider=...)`; the default provider is disabled, and both field claims and metadata must cite exact source text on a specific page.
 - C3 can be used directly with `validate_candidate_evidence(...)` and `detect_candidate_conflicts(...)`; supplier SKU, expiry, COA lot, and COA analysis date checks require their own source quotations.
 - Create a metadata-only reproducibility record with `build_run_manifest(...)` and save it only to an approved private location with `write_run_manifest(...)`.
+- Build the gold set with `compare_independent_labels(...)`, `finalize_agreed_labels(...)`, and `adjudicate_labels(...)`; split documents with `split_documents_by_group(...)` using pseudonymized supplier/template group IDs.
 
 C3 requires a supplier SKU resolved from an approved supplier master record. It preserves case, punctuation, and leading zeros. A `SUPPORTED_CANDIDATE` finding means only that the configured evidence checks passed; it is not an official Technical decision.
 
