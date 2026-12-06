@@ -196,5 +196,267 @@ class DocumentVerificationMetricTests(unittest.TestCase):
         self.assertEqual(result["p95_ms"], 500)
 
 
+class DocumentExtractionPipelineTests(unittest.TestCase):
+    def test_pdf_ingestion_rejects_non_pdf_before_optional_import(self):
+        from research.document_verification.pdf_ingestion import (
+            PDFIngestionError,
+            extract_pdf_bytes,
+        )
+        with self.assertRaises(PDFIngestionError):
+            extract_pdf_bytes(
+                b"not a pdf",
+                source_file_name="not-a-pdf.txt",
+            )
+
+    def test_classifier_identifies_clear_tds_and_abstains_on_unknown(self):
+        from research.document_verification.document_classifier import classify_document_type
+        tds = classify_document_type(
+            "TECHNICAL DATA SHEET\nPhysical properties\nTypical properties"
+        )
+        unknown = classify_document_type("General supplier information without document cues")
+        self.assertEqual(tds.evidence_type, EvidenceType.TDS)
+        self.assertFalse(tds.abstained)
+        self.assertIsNone(unknown.evidence_type)
+        self.assertTrue(unknown.abstained)
+
+    def test_rule_extractor_preserves_verbatim_lines_and_metadata(self):
+        from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
+        from research.document_verification.rule_extractor import extract_rule_candidates
+        pdf = PDFExtractionResult(
+            source_file_name="sample-coa.pdf",
+            file_sha256="c" * 64,
+            page_count=1,
+            pages=(
+                PDFPageText(
+                    page_number=1,
+                    text=(
+                        "CERTIFICATE OF ANALYSIS\n"
+                        "Supplier SKU: SUP-009\n"
+                        "Lot No: LOT-2026-04\n"
+                        "Date of Analysis: 04/12/2026\n"
+                        "pH Result: 5.4\n"
+                        "pH Specification: 5.0 - 6.0"
+                    ),
+                    extraction_method="PDF_TEXT",
+                    character_count=120,
+                ),
+            ),
+            warnings=(),
+        )
+        result = extract_rule_candidates(pdf)
+        self.assertEqual(result.classification.evidence_type, EvidenceType.COA)
+        self.assertEqual(result.metadata["supplier_sku_candidate"], "SUP-009")
+        self.assertEqual(result.metadata["lot_number"], "LOT-2026-04")
+        ph_fields = [item for item in result.fields if item.field_supported == "ph_value"]
+        self.assertEqual(len(ph_fields), 2)
+        self.assertEqual(ph_fields[0].raw_value, "5.4")
+        self.assertEqual(ph_fields[0].context, "MEASURED_RESULT")
+        self.assertEqual(ph_fields[1].context, "SPECIFICATION_LIMIT")
+        self.assertIn("pH Result: 5.4", ph_fields[0].verbatim_value)
+
+    def test_rule_extraction_does_not_assign_supplier_master_ids(self):
+        from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
+        from research.document_verification.rule_extractor import extract_rule_candidates
+        pdf = PDFExtractionResult(
+            source_file_name="sample-tds.pdf",
+            file_sha256="d" * 64,
+            page_count=1,
+            pages=(
+                PDFPageText(
+                    page_number=1,
+                    text="TECHNICAL DATA SHEET\nPhysical form: Powder",
+                    extraction_method="PDF_TEXT",
+                    character_count=50,
+                ),
+            ),
+            warnings=(),
+        )
+        result = extract_rule_candidates(pdf)
+        with self.assertRaises(ValueError):
+            result.to_document_extraction(supplier_id="", supplier_sku="SUP-009")
+        mapped = result.to_document_extraction(
+            supplier_id="MASTER-SUP-001",
+            supplier_sku="SUP-009",
+            internal_sku=None,
+        )
+        self.assertEqual(mapped.supplier_id, "MASTER-SUP-001")
+        self.assertIsNone(mapped.internal_sku)
+
+    def test_llm_payload_requires_exact_source_quote_and_known_field(self):
+        from research.document_verification.llm_extractor import (
+            LLMOutputValidationError,
+            validate_llm_payload,
+        )
+        base = {
+            "document_type": "TDS",
+            "document_metadata": {"document_number": "TDS-001"},
+            "fields": [
+                {
+                    "field_supported": "physical_form",
+                    "raw_value": "Powder",
+                    "verbatim_value": "Physical form: Powder",
+                    "page_number": 1,
+                    "unit": None,
+                    "normalized_value": None,
+                    "context": "DOCUMENT_STATEMENT",
+                }
+            ],
+        }
+        valid = validate_llm_payload(
+            base,
+            pages={1: "TECHNICAL DATA SHEET\nPhysical form: Powder\nDocument number: TDS-001"},
+            source_file_name="sample-tds.pdf",
+            file_sha256="e" * 64,
+            model_version="test-model",
+        )
+        self.assertEqual(valid.evidence_type, EvidenceType.TDS)
+        self.assertEqual(valid.fields[0].page_or_section, "Page 1")
+        invalid = {
+            **base,
+            "fields": [{**base["fields"][0], "verbatim_value": "Physical form: Liquid"}],
+        }
+        with self.assertRaises(LLMOutputValidationError):
+            validate_llm_payload(
+                invalid,
+                pages={1: "TECHNICAL DATA SHEET\nPhysical form: Powder\nDocument number: TDS-001"},
+                source_file_name="sample-tds.pdf",
+                file_sha256="e" * 64,
+                model_version="test-model",
+            )
+
+    def test_llm_payload_rejects_decision_fields_and_unapproved_field_names(self):
+        from research.document_verification.llm_extractor import (
+            LLMOutputValidationError,
+            validate_llm_payload,
+        )
+        for payload in (
+            {"technical_verification_status": "VERIFIED"},
+            {"document_type": "TDS", "fields": [{"field_supported": "invented_field"}]},
+        ):
+            with self.subTest(payload=payload), self.assertRaises((ValueError, LLMOutputValidationError)):
+                validate_llm_payload(
+                    payload,
+                    pages={1: "Physical form: Powder"},
+                    source_file_name="sample-tds.pdf",
+                    file_sha256="f" * 64,
+                    model_version="test-model",
+                )
+
+    def test_llm_provider_is_disabled_by_default(self):
+        from research.document_verification.llm_extractor import (
+            DisabledLLMProvider,
+            ProviderDisabledError,
+        )
+        with self.assertRaises(ProviderDisabledError):
+            DisabledLLMProvider().complete_json(system_prompt="x", user_prompt="y")
+
+
+class TechnicalValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.field = ExtractedField(
+            field_supported="physical_form",
+            raw_value="Powder",
+            verbatim_value="Physical form: Powder",
+            page_or_section="Page 1",
+        )
+
+    def test_exact_supplier_sku_passes_but_case_mismatch_does_not(self):
+        from research.document_verification.technical_validation import (
+            TechnicalValidationContext,
+            validate_candidate_evidence,
+        )
+        passed = validate_candidate_evidence(
+            self.field,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.TDS,
+                expected_supplier_sku="001-AbC",
+                observed_supplier_sku="001-AbC",
+            ),
+        )
+        mismatch = validate_candidate_evidence(
+            self.field,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.TDS,
+                expected_supplier_sku="001-AbC",
+                observed_supplier_sku="001-abc",
+            ),
+        )
+        self.assertEqual(passed.finding, CandidateFinding.SUPPORTED_CANDIDATE)
+        self.assertEqual(mismatch.finding, CandidateFinding.SCOPE_MISMATCH_CANDIDATE)
+
+    def test_expired_certificate_is_flagged_not_approved(self):
+        from datetime import date
+        from research.document_verification.technical_validation import (
+            TechnicalValidationContext,
+            validate_candidate_evidence,
+        )
+        result = validate_candidate_evidence(
+            self.field,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.HALAL_CERT,
+                expected_supplier_sku="SKU-01",
+                observed_supplier_sku="SKU-01",
+                as_of_date=date(2026, 12, 6),
+                expiry_date="2026-12-01",
+                certificate_scope_match=True,
+            ),
+        )
+        self.assertEqual(result.finding, CandidateFinding.EXPIRED_CANDIDATE)
+
+    def test_certificate_without_expiry_or_scope_is_held_for_review(self):
+        from research.document_verification.technical_validation import (
+            TechnicalValidationContext,
+            validate_candidate_evidence,
+        )
+        result = validate_candidate_evidence(
+            self.field,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.HALAL_CERT,
+                expected_supplier_sku="SKU-01",
+                observed_supplier_sku="SKU-01",
+                certificate_scope_match=None,
+            ),
+        )
+        self.assertEqual(result.finding, CandidateFinding.NEEDS_HUMAN_REVIEW)
+
+    def test_coa_requires_lot_and_analysis_date(self):
+        from research.document_verification.technical_validation import (
+            TechnicalValidationContext,
+            validate_candidate_evidence,
+        )
+        result = validate_candidate_evidence(
+            self.field,
+            TechnicalValidationContext(
+                evidence_type=EvidenceType.COA,
+                expected_supplier_sku="SKU-01",
+                observed_supplier_sku="SKU-01",
+                lot_number=None,
+                analysis_date="2026-12-01",
+            ),
+        )
+        self.assertEqual(result.finding, CandidateFinding.NEEDS_HUMAN_REVIEW)
+
+    def test_conflicting_values_are_detected_with_same_context_and_unit(self):
+        from research.document_verification.technical_validation import (
+            CandidateClaim,
+            detect_candidate_conflicts,
+        )
+        claims = (
+            CandidateClaim(
+                "SKU-01",
+                ExtractedField("physical_form", "Powder", "Physical form: Powder", "Page 1", context="DOCUMENT_STATEMENT"),
+                "DOC-1",
+            ),
+            CandidateClaim(
+                "SKU-01",
+                ExtractedField("physical_form", "Liquid", "Physical form: Liquid", "Page 2", context="DOCUMENT_STATEMENT"),
+                "DOC-2",
+            ),
+        )
+        findings = detect_candidate_conflicts(claims)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].finding, CandidateFinding.CONFLICT_CANDIDATE)
+
+
 if __name__ == "__main__":
     unittest.main()
