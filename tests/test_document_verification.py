@@ -147,6 +147,8 @@ class DocumentVerificationMetricTests(unittest.TestCase):
         self.assertEqual(result["recall"], 1.0)
         self.assertEqual(result["f1"], 1.0)
         self.assertEqual(result["document_exact_match_accuracy"], 1.0)
+        self.assertEqual(result["macro_f1"], 1.0)
+        self.assertIn("physical_form", result["per_field"])
 
     def test_wrong_value_counts_as_false_positive_and_false_negative(self):
         result = evaluate_field_extraction(
@@ -157,6 +159,7 @@ class DocumentVerificationMetricTests(unittest.TestCase):
         self.assertEqual(result["false_positive"], 2)
         self.assertEqual(result["false_negative"], 1)
         self.assertEqual(result["document_exact_match_accuracy"], 0.0)
+        self.assertEqual(result["macro_f1"], 0.0)
 
     def test_false_acceptance_uses_only_unsupported_gold_claims(self):
         result = false_acceptance_rate(
