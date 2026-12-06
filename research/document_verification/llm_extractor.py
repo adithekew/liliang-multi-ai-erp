@@ -16,6 +16,7 @@ from .pdf_ingestion import PDFExtractionResult
 from .schema import (
     DocumentExtraction,
     EvidenceType,
+    DocumentMetadataClaim,
     ExtractedField,
     SUPPLIER_CATALOG_FIELDS,
     reject_ai_decision_fields,
@@ -96,6 +97,7 @@ class LLMExtractionResult:
     evidence_type: EvidenceType | None
     fields: tuple[ExtractedField, ...]
     metadata: dict[str, str]
+    metadata_evidence: tuple[DocumentMetadataClaim, ...]
     model_version: str
     run_id: str | None = None
     extraction_method: str = "C2_LLM_STRUCTURED"
@@ -184,18 +186,42 @@ def validate_llm_payload(
             "Unexpected document metadata keys: " + ", ".join(sorted(unexpected_metadata))
         )
 
-    combined_source = _quote_normalize("\n".join(pages.values()))
     metadata: dict[str, str] = {}
+    metadata_evidence: list[DocumentMetadataClaim] = []
     for key, value in raw_metadata.items():
         if value in (None, ""):
             continue
-        if not isinstance(value, str):
-            raise LLMOutputValidationError(f"{key} must be a string")
-        if _quote_normalize(value) not in combined_source:
+        if not isinstance(value, dict):
             raise LLMOutputValidationError(
-                f"{key} is not supported by an exact source text span"
+                f"{key} must include raw_value, verbatim_value, and page_number"
             )
-        metadata[key] = value
+        if set(value) != {"raw_value", "verbatim_value", "page_number"}:
+            raise LLMOutputValidationError(f"{key} has an invalid metadata evidence schema")
+        raw_value = value.get("raw_value")
+        verbatim_value = value.get("verbatim_value")
+        page_number = value.get("page_number")
+        if not isinstance(raw_value, str) or not raw_value.strip():
+            raise LLMOutputValidationError(f"{key} raw_value is empty")
+        if not isinstance(verbatim_value, str) or not verbatim_value.strip():
+            raise LLMOutputValidationError(f"{key} verbatim_value is empty")
+        if not isinstance(page_number, int) or isinstance(page_number, bool) or page_number not in pages:
+            raise LLMOutputValidationError(f"{key} has an invalid page_number")
+        quote = _quote_normalize(verbatim_value)
+        page_text = _quote_normalize(pages[page_number])
+        if quote not in page_text or _quote_normalize(raw_value) not in quote:
+            raise LLMOutputValidationError(
+                f"{key} metadata is not supported by its cited source page"
+            )
+        metadata[key] = raw_value
+        metadata_evidence.append(
+            DocumentMetadataClaim(
+                metadata_field=key,
+                raw_value=raw_value,
+                verbatim_value=verbatim_value,
+                page_or_section=f"Page {page_number}",
+                extraction_method="LLM",
+            )
+        )
 
     raw_fields = payload.get("fields", [])
     if not isinstance(raw_fields, list):
@@ -274,6 +300,7 @@ def validate_llm_payload(
         evidence_type=evidence_type,
         fields=tuple(fields),
         metadata=metadata,
+        metadata_evidence=tuple(metadata_evidence),
         model_version=model_version,
         run_id=run_id,
     )
@@ -317,14 +344,14 @@ def extract_with_llm(
             "output_shape": {
                 "document_type": "TDS|COA|SDS|HALAL_CERT|ALLERGEN|GMO|REGULATORY|OTHER|UNKNOWN",
                 "document_metadata": {
-                    "document_number": "string or null",
-                    "document_version": "string or null",
-                    "issue_date": "string or null",
-                    "expiry_date": "string or null",
-                    "lot_number": "string or null",
-                    "analysis_date": "string or null",
-                    "supplier_sku_candidate": "string or null",
-                    "product_name_candidate": "string or null",
+                    "document_number": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "document_version": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "issue_date": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "expiry_date": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "lot_number": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "analysis_date": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "supplier_sku_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
+                    "product_name_candidate": {"raw_value": "source value", "verbatim_value": "exact source line", "page_number": 1},
                 },
                 "fields": [
                     {
