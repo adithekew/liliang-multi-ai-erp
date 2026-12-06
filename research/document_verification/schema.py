@@ -123,6 +123,21 @@ class ExtractedField:
 
 
 @dataclass(frozen=True, slots=True)
+class DocumentMetadataClaim:
+    """A document-level metadata value with its own source quote and locator."""
+
+    metadata_field: str
+    raw_value: str
+    verbatim_value: str
+    page_or_section: str | None
+    extraction_method: str = "UNSPECIFIED"
+
+    @property
+    def has_traceable_evidence(self) -> bool:
+        return bool(self.page_or_section and self.verbatim_value.strip())
+
+
+@dataclass(frozen=True, slots=True)
 class DocumentExtraction:
     """Machine extraction result; this is not a verified evidence record."""
 
