@@ -1,0 +1,30 @@
+name: Supplier Document Verification CI
+
+on:
+  push:
+    branches:
+      - research/ai-supplier-document-verification
+    paths:
+      - "research/document_verification/**"
+      - "tests/test_document_verification.py"
+      - "requirements-document-verification.txt"
+      - ".github/workflows/document-verification.yml"
+  pull_request:
+    paths:
+      - "research/document_verification/**"
+      - "tests/test_document_verification.py"
+      - "requirements-document-verification.txt"
+      - ".github/workflows/document-verification.yml"
+
+jobs:
+  document-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated research dependencies
+        run: pip install -r requirements-document-verification.txt
+      - name: Run supplier-document pipeline tests
+        run: python -m unittest tests.test_document_verification -v
