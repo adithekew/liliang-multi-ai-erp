@@ -22,6 +22,7 @@ from .rule_extractor import RuleExtractionResult, extract_rule_candidates
 from .schema import (
     CandidateFinding,
     DocumentExtraction,
+    DocumentMetadataClaim,
     EvidenceRecord,
     EvidenceReviewStatus,
     EvidenceType,
@@ -44,6 +45,7 @@ __all__ = [
     "CandidateFinding",
     "DisabledLLMProvider",
     "DocumentExtraction",
+    "DocumentMetadataClaim",
     "DocumentTypeClassification",
     "EvidenceRecord",
     "EvidenceReviewStatus",
