@@ -1,4 +1,5 @@
 import unittest
+import importlib.util
 
 from research.document_verification.evaluation import (
     evaluate_field_extraction,
@@ -210,7 +211,7 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
             )
 
     @unittest.skipUnless(
-        __import__("importlib").util.find_spec("pymupdf"),
+        importlib.util.find_spec("pymupdf"),
         "optional PyMuPDF dependency is not installed in the base ERP CI",
     )
     def test_pdf_text_layer_extraction_and_sha256(self):
