@@ -70,6 +70,8 @@ class PDFExtractionResult:
 class TesseractOCREngine:
     """OCR a PyMuPDF page using a local Tesseract installation."""
 
+    method_name = "OCR_TESSERACT"
+
     def __init__(self, *, language: str = "eng", dpi: int = 200) -> None:
         if dpi < 100 or dpi > 400:
             raise ValueError("OCR dpi must be between 100 and 400")
@@ -175,7 +177,7 @@ def extract_pdf_bytes(
                         PDFPageText(
                             page_number=page_number,
                             text=ocr_text,
-                            extraction_method="OCR_TESSERACT",
+                            extraction_method=getattr(local_ocr, "method_name", "OCR_CUSTOM"),
                             character_count=len(ocr_text),
                         )
                     )
