@@ -1,35 +1,28 @@
-# Supplier Document Verification — Prototype Package
+# Supplier Document Verification — Research Prototype
 
-This package is the first isolated research slice for PT Liliang. It is not yet a PDF/OCR/LLM runtime and it does not claim scientific validation.
+This is an isolated Python research package for PT Liliang. It is not yet an ERP production module and it does not claim scientific validation.
 
 ## Implemented
 
-- Controlled document/evidence vocabulary from the supplier catalog guide.
-- Exact field names for the 56-column `01_SUPPLIER_CATALOG` and 20-column `02_TECHNICAL_EVIDENCE` sheets.
+- Workbook-aligned field vocabulary: 56 `01_SUPPLIER_CATALOG` fields and 20 `02_TECHNICAL_EVIDENCE` fields.
 - Separate product-level and evidence-level status domains.
-- Traceable extracted-field and document-extraction data structures.
-- Builder for evidence rows that always start at `PENDING`.
-- Guard that rejects AI payloads attempting to set official Technical decision/audit fields.
+- PDF ingestion with original-file SHA-256, page-level embedded-text extraction, optional local Tesseract OCR fallback, file/page limits, and explicit warnings when OCR is unavailable.
+- Conservative document-type classification with an abstain path.
+- **C1:** deterministic labelled-line extraction. It preserves exact source lines, page locators, units, result/specification context, and candidate metadata without assigning master-data IDs.
+- **C2:** structured LLM extraction interface with exact quote/page validation. The optional Groq adapter is blocked by default and requires explicit company approval flags, a key, and an explicitly configured model.
+- **C3:** deterministic checks for source traceability, exact supplier-SKU scope, expiry, COA lot/analysis date, certificate scope, and conflicting source values.
 - Basic field extraction, false-acceptance, evidence-locator, human evidence-support, and latency metrics.
+- Unit tests for the pipeline and its safety boundaries.
 
-## Not implemented yet
+## Install optional dependencies
 
-- PDF text-layer extraction.
-- OCR for scanned pages.
-- Document-type classifier.
-- TDS/COA/SDS/certificate field extractors.
-- LLM provider adapter.
-- Rule-based technical comparison engine.
-- Private document storage and ERP UI integration.
+Run only in an approved private/offline research environment:
 
-These components will be added after an authorized document inventory and confirmation of the actual workbook version. The supplier guide's page-14 example is a training illustration, not a supplier source document.
+```bash
+pip install -r requirements-document-verification.txt
+```
 
-## Data handling
-
-- Do not place supplier files, OCR text, extracted private fields, or private storage URLs in GitHub.
-- Keep original files in approved private storage and record SHA-256.
-- External LLM use must remain disabled until PT Liliang authorizes the specific data flow.
-- AI findings are candidates for Technical review; they are not official verification statuses.
+PyMuPDF, Pillow, pytesseract and the Groq SDK are optional to the ERP application. Tesseract is an OS-level executable and must be installed separately with the required language packs. The base package can be imported and unit-tested without those optional dependencies.
 
 ## Run tests
 
@@ -39,4 +32,30 @@ From the repository root:
 python -m unittest tests.test_document_verification -v
 ```
 
-The package is designed for Python 3.12 and uses only the standard library in this initial slice.
+## C1 / C2 / C3 use
+
+- C1 runs with `extract_rule_candidates(pdf_result)`.
+- C2 runs with `extract_with_llm(pdf_result, provider=...)`; the default provider is disabled.
+- C3 runs with `validate_candidate_evidence(...)` and `detect_candidate_conflicts(...)`.
+
+C3 requires a supplier SKU resolved from an approved supplier master record. It preserves case, punctuation, and leading zeros. A `SUPPORTED_CANDIDATE` finding means only that the configured evidence checks passed; it is not an official Technical decision.
+
+## Privacy and data handling
+
+- Do not place supplier files, OCR text, extracted private fields, API keys, or private storage URLs in GitHub.
+- Keep original files in approved private storage and record SHA-256.
+- No OCR or extraction code sends files or text to a network service.
+- External LLM inference is disabled by default. The Groq adapter requires all of:
+  - `LILIANG_EXTERNAL_LLM_DATA_APPROVED=true`
+  - `LILIANG_ALLOW_EXTERNAL_LLM=true`
+  - `GROQ_API_KEY`
+  - `LILIANG_GROQ_MODEL`
+- Do not enable these flags until PT Liliang explicitly approves the exact data flow and model/provider.
+- AI findings are candidates for Technical review; they are not official verification statuses or certificates.
+
+## Current limitations
+
+- The parser is conservative and label-driven; it does not yet cover every supplier PDF layout or complex table structure.
+- OCR quality, multilingual OCR, table extraction, and certificate-scope extraction need evaluation on authorized real documents.
+- The LLM provider has not been run on PT Liliang documents.
+- No C1/C2/C3 experiment, accuracy score, or production deployment has been completed.
