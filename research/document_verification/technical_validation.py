@@ -132,6 +132,13 @@ def validate_candidate_evidence(
     context: TechnicalValidationContext,
 ) -> ValidationFinding:
     """Check traceability, SKU scope, expiry, COA lot and certificate scope."""
+    if field.context == "MISSING_EVIDENCE":
+        return ValidationFinding(
+            CandidateFinding.MISSING_EVIDENCE,
+            "The source explicitly states that the field data is unavailable",
+            field.field_supported,
+        )
+
     if not field.has_traceable_evidence:
         return ValidationFinding(
             CandidateFinding.NEEDS_HUMAN_REVIEW,
