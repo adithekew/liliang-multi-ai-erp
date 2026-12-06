@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Sequence
 import unicodedata
 
-from .schema import CandidateFinding, EvidenceType, ExtractedField
+from .schema import CandidateFinding, DocumentMetadataClaim, EvidenceType, ExtractedField
 from .evaluation import canonical_value
 
 
@@ -49,10 +49,14 @@ class TechnicalValidationContext:
     evidence_type: EvidenceType
     expected_supplier_sku: str | None
     observed_supplier_sku: str | None
+    supplier_sku_evidence: DocumentMetadataClaim | None = None
     as_of_date: date | None = None
     expiry_date: str | None = None
+    expiry_date_evidence: DocumentMetadataClaim | None = None
     lot_number: str | None = None
+    lot_number_evidence: DocumentMetadataClaim | None = None
     analysis_date: str | None = None
+    analysis_date_evidence: DocumentMetadataClaim | None = None
     certificate_scope_match: bool | None = None
 
 
@@ -107,6 +111,19 @@ def validate_candidate_evidence(
             field.field_supported,
         )
 
+    if not context.supplier_sku_evidence or not context.supplier_sku_evidence.has_traceable_evidence:
+        return ValidationFinding(
+            CandidateFinding.NEEDS_HUMAN_REVIEW,
+            "Observed supplier SKU lacks its own page-level source quotation",
+            field.field_supported,
+        )
+    if _identifier_key(context.observed_supplier_sku) != _identifier_key(context.supplier_sku_evidence.raw_value):
+        return ValidationFinding(
+            CandidateFinding.NEEDS_HUMAN_REVIEW,
+            "Observed supplier SKU does not match the value in its cited source quotation",
+            field.field_supported,
+        )
+
     if _identifier_key(context.expected_supplier_sku) != _identifier_key(context.observed_supplier_sku):
         return ValidationFinding(
             CandidateFinding.SCOPE_MISMATCH_CANDIDATE,
@@ -115,6 +132,18 @@ def validate_candidate_evidence(
         )
 
     if context.expiry_date:
+        if not context.expiry_date_evidence or not context.expiry_date_evidence.has_traceable_evidence:
+            return ValidationFinding(
+                CandidateFinding.NEEDS_HUMAN_REVIEW,
+                "Expiry date lacks its own page-level source quotation",
+                field.field_supported,
+            )
+        if _identifier_key(context.expiry_date) != _identifier_key(context.expiry_date_evidence.raw_value):
+            return ValidationFinding(
+                CandidateFinding.NEEDS_HUMAN_REVIEW,
+                "Expiry date does not match the value in its cited source quotation",
+                field.field_supported,
+            )
         expiry = parse_document_date(context.expiry_date)
         if expiry is None:
             return ValidationFinding(
@@ -140,6 +169,26 @@ def validate_candidate_evidence(
             return ValidationFinding(
                 CandidateFinding.NEEDS_HUMAN_REVIEW,
                 "COA evidence must be linked to an explicit lot number and analysis date",
+                field.field_supported,
+            )
+        if (
+            not context.lot_number_evidence
+            or not context.lot_number_evidence.has_traceable_evidence
+            or _identifier_key(context.lot_number) != _identifier_key(context.lot_number_evidence.raw_value)
+        ):
+            return ValidationFinding(
+                CandidateFinding.NEEDS_HUMAN_REVIEW,
+                "COA lot number lacks a matching page-level source quotation",
+                field.field_supported,
+            )
+        if (
+            not context.analysis_date_evidence
+            or not context.analysis_date_evidence.has_traceable_evidence
+            or _identifier_key(context.analysis_date) != _identifier_key(context.analysis_date_evidence.raw_value)
+        ):
+            return ValidationFinding(
+                CandidateFinding.NEEDS_HUMAN_REVIEW,
+                "COA analysis date lacks a matching page-level source quotation",
                 field.field_supported,
             )
         if parse_document_date(context.analysis_date) is None:
