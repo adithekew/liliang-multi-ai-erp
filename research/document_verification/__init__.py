@@ -1,4 +1,24 @@
 """PT Liliang supplier-document verification research package."""
+from .document_classifier import DocumentTypeClassification, classify_document_type
+from .llm_extractor import (
+    DisabledLLMProvider,
+    GroqJSONProvider,
+    LLMExtractionResult,
+    LLMOutputValidationError,
+    ProviderDisabledError,
+    extract_with_llm,
+    validate_llm_payload,
+)
+from .pdf_ingestion import (
+    PDFDependencyError,
+    PDFExtractionResult,
+    PDFIngestionError,
+    PDFPageText,
+    TesseractOCREngine,
+    extract_pdf_bytes,
+    extract_pdf_file,
+)
+from .rule_extractor import RuleExtractionResult, extract_rule_candidates
 from .schema import (
     CandidateFinding,
     DocumentExtraction,
@@ -10,15 +30,47 @@ from .schema import (
     build_pending_evidence_record,
     reject_ai_decision_fields,
 )
+from .technical_validation import (
+    CandidateClaim,
+    TechnicalValidationContext,
+    ValidationFinding,
+    detect_candidate_conflicts,
+    parse_document_date,
+    validate_candidate_evidence,
+)
 
 __all__ = [
+    "CandidateClaim",
     "CandidateFinding",
+    "DisabledLLMProvider",
     "DocumentExtraction",
+    "DocumentTypeClassification",
     "EvidenceRecord",
     "EvidenceReviewStatus",
     "EvidenceType",
     "ExtractedField",
+    "GroqJSONProvider",
+    "LLMExtractionResult",
+    "LLMOutputValidationError",
+    "PDFDependencyError",
+    "PDFExtractionResult",
+    "PDFIngestionError",
+    "PDFPageText",
+    "ProviderDisabledError",
+    "RuleExtractionResult",
+    "TesseractOCREngine",
+    "TechnicalValidationContext",
     "TechnicalVerificationStatus",
+    "ValidationFinding",
     "build_pending_evidence_record",
+    "classify_document_type",
+    "detect_candidate_conflicts",
+    "extract_pdf_bytes",
+    "extract_pdf_file",
+    "extract_rule_candidates",
+    "extract_with_llm",
+    "parse_document_date",
     "reject_ai_decision_fields",
+    "validate_candidate_evidence",
+    "validate_llm_payload",
 ]
