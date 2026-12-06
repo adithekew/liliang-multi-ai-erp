@@ -27,7 +27,7 @@ FIELD_ALIASES: dict[str, tuple[str, ...]] = {
     "odor": ("odour", "odor"),
     "appearance": ("appearance"),
     "solubility": ("solubility"),
-    "ph_value": ("ph value", "ph"),
+    "ph_value": ("ph specification", "ph result", "ph limit", "ph value", "ph"),
     "density_value": ("density",),
     "specific_gravity": ("specific gravity",),
     "melting_point_c": ("melting point",),
