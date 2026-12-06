@@ -7,62 +7,77 @@ from typing import Mapping
 
 from .document_classifier import DocumentTypeClassification, classify_document_type
 from .pdf_ingestion import PDFExtractionResult
-from .schema import DocumentExtraction, DocumentMetadataClaim, EvidenceType, ExtractedField
+from .schema import DocumentExtraction, DocumentMetadataClaim, ExtractedField
 
 
-# Only explicit labels are accepted. Values are not translated, converted, or
-# inferred. Add aliases only after reviewing real supplier-document examples.
+# Explicit bilingual aliases only. Unknown or ambiguous labels are not inferred.
 FIELD_ALIASES: dict[str, tuple[str, ...]] = {
-    "product_name_official": ("product name", "material name", "trade name"),
-    "manufacturer_name": ("manufacturer name", "manufacturer", "manufactured by"),
-    "manufacturer_product_name": ("manufacturer product name", "manufacturer's product name"),
+    "supplier_name": ("supplier name", "nama pemasok"),
+    "product_name_official": ("product name", "nama produk", "material name", "trade name"),
+    "manufacturer_name": ("manufacturer name", "nama produsen", "manufacturer", "manufactured by"),
+    "manufacturer_product_name": ("manufacturer product name", "nama produk produsen", "manufacturer's product name"),
     "product_grade": ("product grade", "quality grade", "grade"),
-    "physical_form": ("physical form", "physical state", "form"),
-    "intended_application": ("intended application", "recommended application", "application"),
-    "product_description_verbatim": ("product description", "description"),
-    "composition_ingredient": ("composition", "ingredient", "ingredients", "chemical name"),
-    "composition_cas": ("cas number", "cas no", "cas registry number"),
-    "composition_percentage": ("composition percentage", "assay", "purity"),
-    "color": ("colour", "color"),
-    "odor": ("odour", "odor"),
-    "appearance": ("appearance"),
-    "solubility": ("solubility"),
-    "ph_value": ("ph specification", "ph result", "ph limit", "ph value", "ph"),
-    "density_value": ("density",),
-    "specific_gravity": ("specific gravity",),
-    "melting_point_c": ("melting point",),
-    "boiling_point_c": ("boiling point",),
-    "flash_point_c": ("flash point",),
-    "moisture_pct": ("moisture content", "moisture", "water content"),
-    "shelf_life_months": ("shelf life", "shelf-life"),
-    "storage_conditions": ("storage conditions", "storage"),
-    "country_of_origin": ("country of origin", "origin country"),
-    "allergen_status": ("allergen status", "allergen declaration", "allergen statement"),
-    "gmo_status": ("gmo status", "gmo declaration", "non-gmo statement"),
-    "halal_status": ("halal status", "halal declaration", "halal certification"),
-    "halal_certificate_id": ("halal certificate number", "halal certificate no"),
-    "kosher_status": ("kosher status", "kosher declaration"),
+    "physical_form": ("physical form", "bentuk fisik", "physical state", "form"),
+    "intended_application": ("intended application", "penggunaan yang relevan", "penggunaan yang teridentifikasi", "recommended application", "application"),
+    "product_description_verbatim": ("product description", "deskripsi produk", "description"),
+    "composition_ingredient": ("composition", "komposisi bahan", "nama bahan", "ingredient", "ingredients", "chemical name"),
+    "composition_cas": ("cas number", "nomor cas", "cas no", "no-cas", "no cas", "cas registry number"),
+    "composition_percentage": ("composition percentage", "konsentrasi", "assay", "purity"),
+    "color": ("colour", "color", "warna"),
+    "odor": ("odour", "odor", "bau"),
+    "appearance": ("appearance", "tampilan"),
+    "solubility": ("solubility", "kelarutan"),
+    "ph_value": ("ph specification", "ph result", "ph limit", "nilai ph", "ph value", "ph"),
+    "density_value": ("density", "densitas"),
+    "specific_gravity": ("specific gravity", "berat jenis"),
+    "melting_point_c": ("melting point", "titik leleh"),
+    "boiling_point_c": ("boiling point", "titik didih"),
+    "flash_point_c": ("flash point", "titik nyala"),
+    "moisture_pct": ("moisture content", "kadar air", "moisture", "water content"),
+    "shelf_life_months": ("shelf life", "umur simpan", "shelf-life"),
+    "storage_conditions": ("storage conditions", "kondisi penyimpanan", "storage"),
+    "country_of_origin": ("country of origin", "negara asal", "origin country"),
+    "allergen_status": ("allergen status", "status alergen", "allergen declaration", "allergen statement"),
+    "gmo_status": ("gmo status", "status gmo", "gmo declaration", "non-gmo statement"),
+    "halal_status": ("halal status", "status halal", "halal declaration", "halal certification"),
+    "halal_certificate_id": ("halal certificate number", "halal certificate no", "nomor sertifikat halal"),
+    "kosher_status": ("kosher status", "status kosher", "kosher declaration"),
     "food_grade_status": ("food grade", "food-grade"),
     "pharma_grade_status": ("pharma grade", "pharmaceutical grade"),
     "regulatory_standard": ("regulatory standard", "standard", "complies with"),
-    "packaging_size": ("packaging size", "package size", "net weight"),
+    "packaging_size": ("packaging size", "ukuran kemasan", "package size", "net weight"),
     "packaging_unit": ("packaging unit",),
-    "moq": ("minimum order quantity", "moq"),
-    "lead_time_days": ("lead time", "delivery lead time"),
+    "moq": ("minimum order quantity", "kuantitas pemesanan minimum", "moq"),
+    "lead_time_days": ("lead time", "waktu tunggu", "delivery lead time"),
 }
 
 METADATA_ALIASES: dict[str, tuple[str, ...]] = {
-    "document_number": ("document number", "document no", "doc no", "report no", "certificate no", "reference no"),
-    "document_version": ("document version", "version", "revision", "rev"),
-    "issue_date": ("issue date", "date of issue", "issued date"),
-    "expiry_date": ("expiry date", "expiration date", "valid until", "valid through"),
-    "lot_number": ("lot number", "lot no", "batch number", "batch no"),
-    "analysis_date": ("date of analysis", "analysis date", "test date"),
-    "supplier_sku_candidate": ("supplier sku", "supplier item code", "supplier product code", "item code", "material code"),
+    "document_number": ("document number", "nomor dokumen", "document no", "doc no", "report no", "certificate no", "reference no"),
+    "document_version": ("document version", "versi dokumen", "version", "revision", "rev"),
+    "issue_date": ("issue date", "tanggal terbit", "date of issue", "issued date"),
+    "expiry_date": ("expiry date", "tanggal kedaluwarsa", "expiration date", "valid until", "valid through"),
+    "lot_number": ("lot number", "nomor lot", "lot no", "nomor batch", "batch number", "batch no"),
+    "analysis_date": ("date of analysis", "tanggal analisis", "analysis date", "test date"),
+    "supplier_sku_candidate": ("supplier sku", "kode sku pemasok", "supplier item code", "supplier product code", "item code", "material code"),
+    "product_name_candidate": ("nama produk", "product name"),
+    "supplier_name_candidate": ("nama pemasok", "supplier name", "perusahaan", "supplier"),
+    "brand_candidate": ("merek", "brand"),
+    "manufacturer_product_code_candidate": ("nomor produk", "product number", "manufacturer product code", "kode produk produsen"),
 }
 
-# pH commonly appears as "pH 5.4" without a colon. Other fields require a
-# clear separator (colon, equals, tab, or at least two spaces).
+SPECIAL_METADATA_PATTERNS = {
+    "document_version": re.compile(r"^\s*(?:versi|version)\s*:?[ \t]+(?P<value>.+?)\s*$", re.IGNORECASE),
+    "revision_date": re.compile(r"^\s*(?:revisi tanggal|tanggal revisi)\s*:?[ \t]+(?P<value>.+?)\s*$", re.IGNORECASE),
+    "print_date": re.compile(r"^\s*(?:tanggal cetak|print date)\s*:?[ \t]+(?P<value>.+?)\s*$", re.IGNORECASE),
+}
+DOCUMENT_TITLE_CUES = {
+    "lembar data keselamatan",
+    "lembar data keselamatan bahan",
+    "safety data sheet",
+    "material safety data sheet",
+    "msds",
+}
+
 PH_PATTERN = re.compile(
     r"^\s*(?P<label>pH(?:\s+value)?)\s*(?::|=)?\s+(?P<value>.+?)\s*$",
     re.IGNORECASE,
@@ -99,7 +114,7 @@ class RuleExtractionResult:
             supplier_id=supplier_id,
             supplier_sku=supplier_sku,
             internal_sku=internal_sku,
-            document_title=None,
+            document_title=self.metadata.get("document_title_candidate"),
             document_number=self.metadata.get("document_number"),
             document_version=self.metadata.get("document_version"),
             issue_date=self.metadata.get("issue_date"),
@@ -124,13 +139,29 @@ def _line_value(line: str, aliases: tuple[str, ...]) -> tuple[str, str] | None:
     return None
 
 
+def _standalone_label_value(
+    lines: list[str],
+    line_index: int,
+    aliases: tuple[str, ...],
+) -> tuple[str, str] | None:
+    """Read a next-line value only after an exact, known label."""
+    current = lines[line_index].strip().rstrip(":").strip().casefold()
+    if current not in {alias.casefold() for alias in aliases}:
+        return None
+    for next_index in range(line_index + 1, len(lines)):
+        candidate = lines[next_index].strip()
+        if candidate:
+            return lines[line_index].strip(), candidate
+    return None
+
+
 def _context_for(label: str, line: str) -> str:
     combined = f"{label} {line}".casefold()
     if any(term in combined for term in ("specification", "limit", "acceptance range", "range")):
         return "SPECIFICATION_LIMIT"
     if any(term in combined for term in ("typical", "nominal")):
         return "TYPICAL_VALUE"
-    if any(term in combined for term in ("result", "tested", "analysis", "measured")):
+    if any(term in combined for term in ("result", "tested", "analysis", "measured", "hasil")):
         return "MEASURED_RESULT"
     return "DOCUMENT_STATEMENT"
 
@@ -152,14 +183,29 @@ def extract_rule_candidates(
     for page in pdf.pages:
         if not page.text.strip():
             continue
-        for raw_line in page.text.splitlines():
+        lines = page.text.splitlines()
+        for line_index, raw_line in enumerate(lines):
             line = raw_line.strip()
             if not line:
                 continue
 
+            if line.casefold().rstrip(":").strip() in DOCUMENT_TITLE_CUES and line_index < 5:
+                metadata.setdefault("document_title_candidate", line)
+                metadata_evidence.append(
+                    DocumentMetadataClaim(
+                        metadata_field="document_title_candidate",
+                        raw_value=line,
+                        verbatim_value=line,
+                        page_or_section=f"Page {page.page_number}",
+                        extraction_method="RULE",
+                    )
+                )
+
             matched_field = False
             for field_name, aliases in FIELD_ALIASES.items():
                 result = _line_value(line, aliases)
+                if result is None:
+                    result = _standalone_label_value(lines, line_index, aliases)
                 if result is None and field_name == "ph_value":
                     match = PH_PATTERN.match(line)
                     if match:
@@ -169,37 +215,44 @@ def extract_rule_candidates(
                 label, value = result
                 if not value.strip():
                     continue
+                verbatim = line
+                if value.strip() != line and result[0] == line:
+                    verbatim = f"{line}\n{value.strip()}"
                 fields.append(
                     ExtractedField(
                         field_supported=field_name,
                         raw_value=value.strip(),
-                        verbatim_value=line,
+                        verbatim_value=verbatim,
                         page_or_section=f"Page {page.page_number}",
-                        context=_context_for(label, line),
+                        context=_context_for(label, verbatim),
                         extraction_method="RULE",
                     )
                 )
                 matched_field = True
                 break
 
-            # Metadata is retained separately from catalog fields. In particular,
-            # supplier_sku_candidate is never promoted to a master-data mapping.
             for metadata_name, aliases in METADATA_ALIASES.items():
                 result = _line_value(line, aliases)
+                if result is None:
+                    result = _standalone_label_value(lines, line_index, aliases)
+                if result is None and metadata_name in SPECIAL_METADATA_PATTERNS:
+                    special_match = SPECIAL_METADATA_PATTERNS[metadata_name].match(line)
+                    if special_match:
+                        result = (metadata_name, special_match.group("value"))
                 if result is not None and result[1].strip():
                     metadata.setdefault(metadata_name, result[1].strip())
+                    verbatim = line
+                    if result[0] == line:
+                        verbatim = f"{line}\n{result[1].strip()}"
                     metadata_evidence.append(
                         DocumentMetadataClaim(
                             metadata_field=metadata_name,
                             raw_value=result[1].strip(),
-                            verbatim_value=line,
+                            verbatim_value=verbatim,
                             page_or_section=f"Page {page.page_number}",
                             extraction_method="RULE",
                         )
                     )
-
-            if not matched_field:
-                continue
 
     return RuleExtractionResult(
         source_file_name=pdf.source_file_name,
