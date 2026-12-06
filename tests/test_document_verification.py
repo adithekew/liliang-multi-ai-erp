@@ -10,6 +10,7 @@ from research.document_verification.evaluation import (
 from research.document_verification.schema import (
     CandidateFinding,
     DocumentExtraction,
+    DocumentMetadataClaim,
     EvidenceReviewStatus,
     EvidenceType,
     ExtractedField,
@@ -372,9 +373,7 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.TDS,
                 expected_supplier_sku="001-AbC",
                 observed_supplier_sku="001-AbC",
-                supplier_sku_evidence=__import__(
-                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
-                ).DocumentMetadataClaim(
+                supplier_sku_evidence=DocumentMetadataClaim(
                     "supplier_sku_candidate", "001-AbC", "Supplier SKU: 001-AbC", "Page 1"
                 ),
             ),
@@ -385,9 +384,7 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.TDS,
                 expected_supplier_sku="001-AbC",
                 observed_supplier_sku="001-abc",
-                supplier_sku_evidence=__import__(
-                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
-                ).DocumentMetadataClaim(
+                supplier_sku_evidence=DocumentMetadataClaim(
                     "supplier_sku_candidate", "001-abc", "Supplier SKU: 001-abc", "Page 1"
                 ),
             ),
@@ -407,16 +404,12 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.HALAL_CERT,
                 expected_supplier_sku="SKU-01",
                 observed_supplier_sku="SKU-01",
-                supplier_sku_evidence=__import__(
-                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
-                ).DocumentMetadataClaim(
+                supplier_sku_evidence=DocumentMetadataClaim(
                     "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
                 ),
                 as_of_date=date(2026, 12, 6),
                 expiry_date="2026-12-01",
-                expiry_date_evidence=__import__(
-                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
-                ).DocumentMetadataClaim(
+                expiry_date_evidence=DocumentMetadataClaim(
                     "expiry_date", "2026-12-01", "Expiry date: 2026-12-01", "Page 1"
                 ),
                 certificate_scope_match=True,
@@ -435,9 +428,7 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.HALAL_CERT,
                 expected_supplier_sku="SKU-01",
                 observed_supplier_sku="SKU-01",
-                supplier_sku_evidence=__import__(
-                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
-                ).DocumentMetadataClaim(
+                supplier_sku_evidence=DocumentMetadataClaim(
                     "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
                 ),
                 certificate_scope_match=None,
@@ -456,9 +447,7 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.COA,
                 expected_supplier_sku="SKU-01",
                 observed_supplier_sku="SKU-01",
-                supplier_sku_evidence=__import__(
-                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
-                ).DocumentMetadataClaim(
+                supplier_sku_evidence=DocumentMetadataClaim(
                     "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
                 ),
                 lot_number=None,
