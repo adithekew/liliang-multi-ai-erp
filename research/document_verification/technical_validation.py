@@ -93,6 +93,40 @@ def parse_document_date(value: str | None) -> date | None:
     return None
 
 
+def build_validation_context(
+    *,
+    evidence_type: EvidenceType,
+    expected_supplier_sku: str | None,
+    metadata_evidence: Sequence[DocumentMetadataClaim],
+    as_of_date: date | None = None,
+    certificate_scope_match: bool | None = None,
+) -> TechnicalValidationContext:
+    """Build C3 context only from metadata claims that retain source locators."""
+    by_name: dict[str, DocumentMetadataClaim] = {}
+    for claim in metadata_evidence:
+        by_name.setdefault(claim.metadata_field, claim)
+
+    sku_claim = by_name.get("supplier_sku_candidate")
+    expiry_claim = by_name.get("expiry_date")
+    lot_claim = by_name.get("lot_number")
+    analysis_claim = by_name.get("analysis_date")
+
+    return TechnicalValidationContext(
+        evidence_type=evidence_type,
+        expected_supplier_sku=expected_supplier_sku,
+        observed_supplier_sku=sku_claim.raw_value if sku_claim else None,
+        supplier_sku_evidence=sku_claim,
+        as_of_date=as_of_date,
+        expiry_date=expiry_claim.raw_value if expiry_claim else None,
+        expiry_date_evidence=expiry_claim,
+        lot_number=lot_claim.raw_value if lot_claim else None,
+        lot_number_evidence=lot_claim,
+        analysis_date=analysis_claim.raw_value if analysis_claim else None,
+        analysis_date_evidence=analysis_claim,
+        certificate_scope_match=certificate_scope_match,
+    )
+
+
 def validate_candidate_evidence(
     field: ExtractedField,
     context: TechnicalValidationContext,
