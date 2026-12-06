@@ -457,6 +457,29 @@ class TechnicalValidationTests(unittest.TestCase):
         )
         self.assertEqual(result.finding, CandidateFinding.NEEDS_HUMAN_REVIEW)
 
+    def test_validation_context_is_built_from_metadata_evidence(self):
+        from research.document_verification.technical_validation import build_validation_context
+        metadata = (
+            DocumentMetadataClaim(
+                "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
+            ),
+            DocumentMetadataClaim(
+                "lot_number", "LOT-01", "Lot No: LOT-01", "Page 2"
+            ),
+            DocumentMetadataClaim(
+                "analysis_date", "01/12/2026", "Date of Analysis: 01/12/2026", "Page 2"
+            ),
+        )
+        context = build_validation_context(
+            evidence_type=EvidenceType.COA,
+            expected_supplier_sku="SKU-01",
+            metadata_evidence=metadata,
+        )
+        self.assertEqual(context.observed_supplier_sku, "SKU-01")
+        self.assertEqual(context.lot_number, "LOT-01")
+        self.assertEqual(context.analysis_date, "01/12/2026")
+        self.assertEqual(context.lot_number_evidence.page_or_section, "Page 2")
+
     def test_complete_coa_evidence_passes_only_after_metadata_quotes_are_linked(self):
         from research.document_verification.technical_validation import (
             TechnicalValidationContext,
