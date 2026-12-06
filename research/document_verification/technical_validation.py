@@ -9,9 +9,17 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Sequence
+import unicodedata
 
 from .schema import CandidateFinding, EvidenceType, ExtractedField
 from .evaluation import canonical_value
+
+
+def _identifier_key(value: str | None) -> str:
+    """Preserve SKU case, punctuation and leading zeros; normalize whitespace only."""
+    if value is None:
+        return ""
+    return " ".join(unicodedata.normalize("NFKC", value).split())
 
 
 CERTIFICATE_TYPES = frozenset(
@@ -99,7 +107,7 @@ def validate_candidate_evidence(
             field.field_supported,
         )
 
-    if canonical_value(context.expected_supplier_sku) != canonical_value(context.observed_supplier_sku):
+    if _identifier_key(context.expected_supplier_sku) != _identifier_key(context.observed_supplier_sku):
         return ValidationFinding(
             CandidateFinding.SCOPE_MISMATCH_CANDIDATE,
             "Document supplier SKU differs from the approved supplier catalog SKU",
@@ -138,6 +146,14 @@ def validate_candidate_evidence(
             return ValidationFinding(
                 CandidateFinding.NEEDS_HUMAN_REVIEW,
                 "COA analysis date could not be parsed unambiguously",
+                field.field_supported,
+            )
+
+    if context.evidence_type in CERTIFICATE_TYPES:
+        if not context.expiry_date:
+            return ValidationFinding(
+                CandidateFinding.NEEDS_HUMAN_REVIEW,
+                "Certificate expiry/validity is not stated; its validity must be confirmed from the source",
                 field.field_supported,
             )
 
