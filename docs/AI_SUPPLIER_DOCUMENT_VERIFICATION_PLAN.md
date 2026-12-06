@@ -104,7 +104,7 @@ Ground truth is created by two independent Technical reviewers, with adjudicatio
 
 Split by supplier/template/document family where possible, not by random pages from the same source document. Freeze the test set before prompt or rule tuning. Do not use test examples for development.
 
-The repository root README records that a supplier-PDF catalog was imported into the private Neon database and remains **UNVERIFIED**. The underlying PDF files and imported rows were not inspected in this code audit; the accessible supplier catalog guide's page-14 example is explicitly a training illustration, not a supplier source document. The Neon project branch visible during this audit is archived, so the imported catalog cannot yet be treated as an accessible, authorized research corpus. Dataset size and category coverage therefore remain **TBD after branch/access verification and an authorized document inventory**; any earlier 60–90 document estimate is only a planning target, not an existing dataset or a statistical guarantee.
+A read-only metadata audit of the private Neon project found one supplier-catalog import batch classified `PENDING_TECHNICAL_VERIFICATION`, containing 1,452 product-detail rows from one source PDF across 65 source pages. The rows have source hashes and non-empty SKU values, but these are catalog-import counts, not verified product claims, document-level labels, or ground truth. The original PDF bytes are not present in the Neon object-storage buckets visible on the audited branch, and the default Neon branch is currently archived. The accessible supplier catalog guide's page-14 example remains a training illustration, not a supplier source document. The imported catalog is therefore a potential source for a later parser run only after the source PDF is recovered through an authorized channel and the branch/access status is resolved. Dataset size for TDS/COA/SDS and certificate evaluation remains **TBD after source-file inventory and Technical adjudication**; any earlier 60–90 document estimate is only a planning target, not an existing dataset or a statistical guarantee.
 
 ## 9. Evaluation metrics
 
@@ -181,4 +181,4 @@ The isolated research branch now contains the first runnable software slice:
 
 These are implementation capabilities, not experiment results. The optional OCR/LLM dependencies are isolated in `requirements-document-verification.txt`; the ERP's main dependency set and production deployment are unchanged.
 
-The first CI run for this pipeline is pending at the time of this update. No real supplier PDF has been processed by C1/C2/C3 in this branch, and no accuracy, time-saving, or readiness claim is made.
+The CI run for the initial parser and evaluation tests completed successfully; the newest metadata-provenance refinements are awaiting their own CI result. No real supplier PDF has been processed by C1/C2/C3 in this branch, and no accuracy, time-saving, or readiness claim is made.
