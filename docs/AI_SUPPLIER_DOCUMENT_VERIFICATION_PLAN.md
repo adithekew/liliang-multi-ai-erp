@@ -104,7 +104,7 @@ Ground truth is created by two independent Technical reviewers, with adjudicatio
 
 Split by supplier/template/document family where possible, not by random pages from the same source document. Freeze the test set before prompt or rule tuning. Do not use test examples for development.
 
-No real supplier TDS, COA, SDS, or populated workbook was found in the accessible project files during the initial audit. The supplier catalog guide's sample on page 14 is explicitly a training illustration, not a supplier source document. Dataset size and category coverage therefore remain **TBD after an authorized document inventory**; any earlier 60–90 document estimate is only a planning target, not an existing dataset or a statistical guarantee.
+The repository root README records that a supplier-PDF catalog was imported into the private Neon database and remains **UNVERIFIED**. The underlying PDF files and imported rows were not inspected in this code audit; the accessible supplier catalog guide's page-14 example is explicitly a training illustration, not a supplier source document. The Neon project branch visible during this audit is archived, so the imported catalog cannot yet be treated as an accessible, authorized research corpus. Dataset size and category coverage therefore remain **TBD after branch/access verification and an authorized document inventory**; any earlier 60–90 document estimate is only a planning target, not an existing dataset or a statistical guarantee.
 
 ## 9. Evaluation metrics
 
@@ -166,3 +166,19 @@ Do not claim scientific validation or production readiness until all of the foll
 5. Metrics and error analysis reproducible from saved manifests.
 6. Private storage, access control, retention, and external-LLM policy approved.
 7. Technical review and audit trail verified.
+
+
+## 14. Implementation status — 6 December 2026
+
+The isolated research branch now contains the first runnable software slice:
+
+- PDF text-layer extraction, SHA-256 capture, page/file limits, and optional local Tesseract OCR fallback with explicit warnings.
+- Conservative document-type classification with an abstention path.
+- C1 deterministic labelled-line extraction with page locators and verbatim source lines.
+- C2 structured LLM adapter with exact-quote validation. Groq is blocked by default and requires explicit company data-flow approval flags.
+- C3 deterministic checks for exact supplier-SKU scope, expiry, COA lot/analysis date, certificate scope, and same-field conflicts.
+- Unit tests for schema, parsing, LLM output validation, and Technical validation.
+
+These are implementation capabilities, not experiment results. The optional OCR/LLM dependencies are isolated in `requirements-document-verification.txt`; the ERP's main dependency set and production deployment are unchanged.
+
+The first CI run for this pipeline is pending at the time of this update. No real supplier PDF has been processed by C1/C2/C3 in this branch, and no accuracy, time-saving, or readiness claim is made.
