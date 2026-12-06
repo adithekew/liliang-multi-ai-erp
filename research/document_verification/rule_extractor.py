@@ -12,7 +12,7 @@ from .schema import DocumentExtraction, DocumentMetadataClaim, ExtractedField
 
 # Explicit bilingual aliases only. Unknown or ambiguous labels are not inferred.
 FIELD_ALIASES: dict[str, tuple[str, ...]] = {
-    "supplier_name": ("supplier name", "nama pemasok"),
+    "supplier_name": ("supplier name", "nama pemasok", "perusahaan"),
     "product_name_official": ("product name", "nama produk", "material name", "trade name"),
     "manufacturer_name": ("manufacturer name", "nama produsen", "manufacturer", "manufactured by"),
     "manufacturer_product_name": ("manufacturer product name", "nama produk produsen", "manufacturer's product name"),
