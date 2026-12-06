@@ -289,7 +289,7 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
         )
         base = {
             "document_type": "TDS",
-            "document_metadata": {"document_number": "TDS-001"},
+            "document_metadata": {"document_number": {"raw_value": "TDS-001", "verbatim_value": "Document number: TDS-001", "page_number": 1}},
             "fields": [
                 {
                     "field_supported": "physical_form",
@@ -311,6 +311,7 @@ class DocumentExtractionPipelineTests(unittest.TestCase):
         )
         self.assertEqual(valid.evidence_type, EvidenceType.TDS)
         self.assertEqual(valid.fields[0].page_or_section, "Page 1")
+        self.assertEqual(valid.metadata_evidence[0].page_or_section, "Page 1")
         invalid = {
             **base,
             "fields": [{**base["fields"][0], "verbatim_value": "Physical form: Liquid"}],
@@ -371,6 +372,11 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.TDS,
                 expected_supplier_sku="001-AbC",
                 observed_supplier_sku="001-AbC",
+                supplier_sku_evidence=__import__(
+                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
+                ).DocumentMetadataClaim(
+                    "supplier_sku_candidate", "001-AbC", "Supplier SKU: 001-AbC", "Page 1"
+                ),
             ),
         )
         mismatch = validate_candidate_evidence(
@@ -379,6 +385,11 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.TDS,
                 expected_supplier_sku="001-AbC",
                 observed_supplier_sku="001-abc",
+                supplier_sku_evidence=__import__(
+                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
+                ).DocumentMetadataClaim(
+                    "supplier_sku_candidate", "001-abc", "Supplier SKU: 001-abc", "Page 1"
+                ),
             ),
         )
         self.assertEqual(passed.finding, CandidateFinding.SUPPORTED_CANDIDATE)
@@ -396,8 +407,18 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.HALAL_CERT,
                 expected_supplier_sku="SKU-01",
                 observed_supplier_sku="SKU-01",
+                supplier_sku_evidence=__import__(
+                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
+                ).DocumentMetadataClaim(
+                    "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
+                ),
                 as_of_date=date(2026, 12, 6),
                 expiry_date="2026-12-01",
+                expiry_date_evidence=__import__(
+                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
+                ).DocumentMetadataClaim(
+                    "expiry_date", "2026-12-01", "Expiry date: 2026-12-01", "Page 1"
+                ),
                 certificate_scope_match=True,
             ),
         )
@@ -414,6 +435,11 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.HALAL_CERT,
                 expected_supplier_sku="SKU-01",
                 observed_supplier_sku="SKU-01",
+                supplier_sku_evidence=__import__(
+                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
+                ).DocumentMetadataClaim(
+                    "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
+                ),
                 certificate_scope_match=None,
             ),
         )
@@ -430,6 +456,11 @@ class TechnicalValidationTests(unittest.TestCase):
                 evidence_type=EvidenceType.COA,
                 expected_supplier_sku="SKU-01",
                 observed_supplier_sku="SKU-01",
+                supplier_sku_evidence=__import__(
+                    "research.document_verification.schema", fromlist=["DocumentMetadataClaim"]
+                ).DocumentMetadataClaim(
+                    "supplier_sku_candidate", "SKU-01", "Supplier SKU: SKU-01", "Page 1"
+                ),
                 lot_number=None,
                 analysis_date="2026-12-01",
             ),
