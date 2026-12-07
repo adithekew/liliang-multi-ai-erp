@@ -951,5 +951,69 @@ class CatalogExcerptTests(unittest.TestCase):
         self.assertTrue(all("DUPLICATE_PRODUCT_CODE" in r["flags"] for r in result["rows"]))
 
 
+
+class OwnerReviewTests(unittest.TestCase):
+    def test_owner_attestation_is_scoped_and_preserves_source(self):
+        from research.document_verification.catalog_parser import parse_catalog
+        from research.document_verification.owner_review import record_owner_review
+        data = parse_catalog(b"1 X TEST Oil Bakery 0.002\n")
+        reviewed = record_owner_review(data, expected_sha256=data["source_sha256"],
+                                      actor_ref="test-manager", attestation="Owner reviewed this excerpt",
+                                      expected_row_count=1)
+        self.assertEqual(reviewed["rows"][0]["review_status"], "OWNER_REVIEWED")
+        self.assertEqual(reviewed["rows"][0]["flags"], [])
+        self.assertEqual(reviewed["rows"][0]["archived_format_notes"], ["DOSAGE_UNIT_UNSPECIFIED"])
+        self.assertEqual(reviewed["rows"][0]["composition_column_raw"], "0.002")
+        self.assertEqual(data["rows"][0]["review_status"], "PENDING")
+        self.assertFalse(reviewed["owner_review"]["independent_technical_validation"])
+        self.assertFalse(reviewed["owner_review"]["recorded_in_erp"])
+
+    def test_reject_mismatched_hash_count_and_parse_errors(self):
+        from research.document_verification.catalog_parser import parse_catalog
+        from research.document_verification.owner_review import record_owner_review
+        data = parse_catalog(b"1 X TEST Oil Bakery 1%\n")
+        for sha, count in (("0"*64, 1), (data["source_sha256"], 2)):
+            with self.assertRaises(ValueError):
+                record_owner_review(data, expected_sha256=sha, expected_row_count=count,
+                                    actor_ref="test", attestation="Owner reviewed this excerpt")
+        bad = parse_catalog(b"1 X TEST Oil Bakery 1%\n2 Y UNKNOWN\n")
+        with self.assertRaises(ValueError):
+            record_owner_review(bad, expected_sha256=bad["source_sha256"], expected_row_count=1,
+                                actor_ref="test", attestation="Owner reviewed this excerpt")
+
+    @unittest.skipUnless(importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"),
+                         "requires ERP API dependencies")
+    def test_api_role_gate_and_hash_binding(self):
+        from fastapi import FastAPI, Header, HTTPException
+        from fastapi.testclient import TestClient
+        from research.document_verification.catalog_api import mount_catalog_review
+        app = FastAPI()
+        def permit(*roles):
+            def check(x_role: str = Header(default="")):
+                if not x_role:
+                    raise HTTPException(401)
+                if x_role not in roles:
+                    raise HTTPException(403)
+                return {"id": 1, "role": x_role}
+            return check
+        mount_catalog_review(app, permit)
+        client = TestClient(app)
+        root = "/v1/research/supplier-documents/"
+        source = {"source_text": "1 X TEST Oil Bakery 1%"}
+        self.assertEqual(client.post(root+"catalog-preview", json=source).status_code, 401)
+        self.assertEqual(client.post(root+"catalog-preview", json=source, headers={"x-role":"sales"}).status_code, 403)
+        parsed = client.post(root+"catalog-preview", json=source, headers={"x-role":"technical"})
+        self.assertEqual(parsed.status_code, 200)
+        body = {**source, "source_sha256":parsed.json()["source_sha256"], "row_count":1,
+                "owner_attestation":"Owner reviewed this excerpt"}
+        self.assertEqual(client.post(root+"owner-review-preview", json=body, headers={"x-role":"technical"}).status_code, 403)
+        response = client.post(root+"owner-review-preview", json=body, headers={"x-role":"manager"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertEqual(response.json()["rows"][0]["review_status"], "OWNER_REVIEWED")
+        self.assertEqual(client.post(root+"owner-review-preview", json={**body,"row_count":2},
+                                     headers={"x-role":"manager"}).status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main()
