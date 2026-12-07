@@ -62,3 +62,15 @@ C3 requires a supplier SKU resolved from an approved supplier master record. It 
 - OCR quality, multilingual OCR, table extraction, and certificate-scope extraction need evaluation on authorized real documents.
 - The LLM provider has not been run on PT Liliang documents.
 - No C1/C2/C3 experiment, accuracy score, or production deployment has been completed.
+
+
+## Owner-reviewed catalog and staging API
+
+Owner review is a separate catalog-level attestation. It does not prove a TDS/COA/SDS claim, a certificate's validity, or independent extraction accuracy. An owner statement is scoped to the exact source hash and parsed row count. Preserve original values and archive format observations rather than deleting them. Do not propagate this state to unrelated catalog imports.
+
+The Python ERP pilot exposes two opt-in preview endpoints when `ENABLE_SUPPLIER_DOCUMENT_RESEARCH=true`:
+
+- `POST /v1/research/supplier-documents/catalog-preview`: authenticated admin, technical or manager. JSON body: `source_text`.
+- `POST /v1/research/supplier-documents/owner-review-preview`: authenticated admin or manager records the owner's explicit statement. JSON body: `source_text`, `source_sha256`, `row_count`, `owner_attestation`.
+
+The hash is calculated from the UTF-8 representation of the submitted text, so preserve source line endings and any BOM when comparing hashes. Results are non-persistent previews, with no-store response headers; no production master data, Neon tables, technical evidence status or stock are updated. Enable only in a private staging service with an approved data-handling policy. No supplier data is included in this repository. The user-reported owner review of the provided 151-row excerpt is not yet independently adjudicated ground truth.
