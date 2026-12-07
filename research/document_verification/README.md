@@ -74,3 +74,21 @@ The Python ERP pilot exposes two opt-in preview endpoints when `ENABLE_SUPPLIER_
 - `POST /v1/research/supplier-documents/owner-review-preview`: authenticated admin or manager records the owner's explicit statement. JSON body: `source_text`, `source_sha256`, `row_count`, `owner_attestation`.
 
 The hash is calculated from the UTF-8 representation of the submitted text, so preserve source line endings and any BOM when comparing hashes. Results are non-persistent previews, with no-store response headers; no production master data, Neon tables, technical evidence status or stock are updated. Enable only in a private staging service with an approved data-handling policy. No supplier data is included in this repository. The user-reported owner review of the provided 151-row excerpt is not yet independently adjudicated ground truth.
+
+
+## Persistent research staging (7 December 2026)
+
+The previous preview endpoints remain non-persistent. The new persistence endpoints are:
+
+- POST /v1/research/supplier-documents/owner-review (admin/manager): persist one owner-attested catalog per exact submitted text hash; insert review and ERP audit in one transaction. Duplicate requests return the original record without a new audit event.
+- GET /v1/research/supplier-documents/reviews (admin/manager/technical): list up to 100 saved catalog attestations.
+- GET /v1/research/supplier-documents/reviews/{source_hash} (admin/manager/technical): retrieve a saved review.
+- GET /research/supplier-documents: web workspace; uses existing ERP session token and server-side API role checks.
+
+The optional feature requires APP_ENV=research-staging, ENABLE_SUPPLIER_DOCUMENT_RESEARCH=true and a dedicated PostgreSQL DATABASE_URL. Do not use the existing ERP production/pilot database. The application installs research_catalog_reviews at boot. The owner attestation is immutable through the exposed API, not an independently certified or tamper-proof record. Format observations remain archived; no changes are made to master product, technical status or stock. User-reported owner review applies to the 151-row excerpt only.
+
+### Render deployment (manual configuration)
+
+Create a new free Python web service, region Singapore, using the existing repository and branch research/ai-supplier-document-verification. Build: pip install -r requirements.txt. Start: uvicorn app:app --host 0.0.0.0 --port $PORT. Health check: /healthz. Set APP_ENV=research-staging and ENABLE_SUPPLIER_DOCUMENT_RESEARCH=true. Set DATABASE_URL privately from the separate Neon project liliang-supplier-research-staging, database liliang_supplier_research. Set ADMIN_EMAIL, a unique strong ADMIN_PASSWORD and random SECRET_KEY (32+ characters) in Render's Environment dashboard, not in GitHub. Disable auto-deploy until staging acceptance. Test /readyz, ERP login, workspace URL, role access and saved review retrieval before importing company data.
+
+CI run 47798423284 succeeded on code commit 3426e5826edf97c033e203a1439d8eca672215d5, including actual PostgreSQL authentication, catalog storage, idempotency, transaction audit and workspace JavaScript syntax. Fixtures are software tests, not scientific experimental data. Neon project provisioned separately; hosted Render service not yet created and the actual 151 rows have not been persisted on Neon.
