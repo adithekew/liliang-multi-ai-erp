@@ -1015,5 +1015,89 @@ class OwnerReviewTests(unittest.TestCase):
                                      headers={"x-role":"manager"}).status_code, 422)
 
 
+
+class CatalogPersistenceTests(unittest.TestCase):
+    def setUp(self):
+        import sqlite3
+        from research.document_verification.catalog_store import install_catalog_review_schema
+        self.db = sqlite3.connect(":memory:", check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.execute("CREATE TABLE users(id INTEGER PRIMARY KEY)")
+        self.db.execute("INSERT INTO users VALUES(1)")
+        self.db.execute("CREATE TABLE audit_events(action TEXT, data TEXT)")
+        install_catalog_review_schema(self.db)
+        self.db.commit()
+        self.user = {"id":1, "role":"manager"}
+
+    def tearDown(self):
+        self.db.close()
+
+    def _review(self):
+        from research.document_verification.catalog_parser import parse_catalog
+        from research.document_verification.owner_review import record_owner_review
+        parsed = parse_catalog(b"1 X TEST Oil Bakery 1%\n")
+        return record_owner_review(parsed, expected_sha256=parsed["source_sha256"],
+                                   expected_row_count=1, actor_ref="1",
+                                   attestation="Owner reviewed this catalog excerpt")
+
+    def _audit(self, db, user, action, entity, entity_id, after=None):
+        import json
+        db.execute("INSERT INTO audit_events VALUES(?,?)", (action, json.dumps(after)))
+
+    def test_persist_retrieve_and_duplicate_is_idempotent(self):
+        from research.document_verification.catalog_store import save_owner_review, list_reviews, get_review
+        original = self._review()
+        saved, created = save_owner_review(self.db, original, self.user, self._audit)
+        self.assertTrue(created)
+        self.assertTrue(saved["owner_review"]["recorded_in_erp"])
+        self.assertEqual(get_review(self.db, original["source_sha256"]), saved)
+        self.assertEqual(len(list_reviews(self.db)),1)
+        again, created = save_owner_review(self.db, original, self.user, self._audit)
+        self.assertFalse(created)
+        self.assertEqual(again, saved)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0],1)
+        self.assertFalse(original["owner_review"]["recorded_in_erp"])
+
+    def test_audit_failure_rolls_back_review(self):
+        from research.document_verification.catalog_store import save_owner_review, list_reviews
+        def bad_audit(*args, **kwargs):
+            raise RuntimeError("audit failure")
+        with self.assertRaises(RuntimeError):
+            save_owner_review(self.db, self._review(), self.user, bad_audit)
+        self.assertEqual(list_reviews(self.db), [])
+
+    @unittest.skipUnless(importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"),
+                         "requires API dependencies")
+    def test_persistent_api_role_and_history(self):
+        from fastapi import FastAPI, Header, HTTPException
+        from fastapi.testclient import TestClient
+        from research.document_verification.catalog_api import mount_catalog_review
+        app = FastAPI()
+        def permit(*roles):
+            def check(x_role: str = Header(default="")):
+                if not x_role:
+                    raise HTTPException(401)
+                if x_role not in roles:
+                    raise HTTPException(403)
+                return {"id":1,"role":x_role}
+            return check
+        mount_catalog_review(app, permit, lambda: self.db, self._audit)
+        client = TestClient(app)
+        root = "/v1/research/supplier-documents/"
+        source = {"source_text":"1 X TEST Oil Bakery 1%"}
+        manager = {"x-role":"manager"}
+        preview = client.post(root+"catalog-preview",json=source,headers=manager).json()
+        payload = {**source,"source_sha256":preview["source_sha256"],"row_count":1,
+                   "owner_attestation":"Owner reviewed this catalog excerpt"}
+        self.assertEqual(client.post(root+"owner-review",json=payload,headers={"x-role":"technical"}).status_code,403)
+        result = client.post(root+"owner-review",json=payload,headers=manager)
+        self.assertEqual(result.status_code,200)
+        self.assertTrue(result.json()["created"])
+        self.assertEqual(client.get(root+"reviews",headers={"x-role":"sales"}).status_code,403)
+        self.assertEqual(client.get(root+"reviews",headers={"x-role":"technical"}).json()[0]["row_count"],1)
+        self.assertEqual(client.get(root+"reviews/"+preview["source_sha256"],headers=manager).json()["rows"][0]["review_status"],"OWNER_REVIEWED")
+
+
 if __name__ == "__main__":
     unittest.main()
