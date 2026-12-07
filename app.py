@@ -25,6 +25,9 @@ if invalid_settings:
     raise RuntimeError("Invalid Render Environment Variables: " + "; ".join(invalid_settings) + ". Values are never logged.")
 if os.getenv("APP_ENV","pilot")=="production":
     raise RuntimeError("This research pilot cannot run in production mode.")
+if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
+    if os.getenv("APP_ENV") != "research-staging" or not os.getenv("DATABASE_URL", "").strip():
+        raise RuntimeError("Supplier research requires APP_ENV=research-staging and a dedicated PostgreSQL DATABASE_URL")
 ph=PasswordHasher()
 auth=HTTPBearer(auto_error=False)
 ROLES=("admin","sales","technical","manager","gudang")
