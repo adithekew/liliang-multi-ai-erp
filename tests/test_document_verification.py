@@ -924,5 +924,32 @@ class TechnicalValidationTests(unittest.TestCase):
         self.assertEqual(findings[0].finding, CandidateFinding.CONFLICT_CANDIDATE)
 
 
+
+class CatalogExcerptTests(unittest.TestCase):
+    def test_wrapped_rows_and_raw_dosage(self):
+        from research.document_verification.catalog_parser import parse_catalog
+        data = ("NO. KODE\nPRODUK\nNAMA\nPRODUK\nJENIS\nPRODUK\nPEMAKAIAN KOMPOSISI\n"
+                "2 CODE#A SAMPLE POWDER\nFLAVOR\nPowder Bakery. 0.1% - 0.2%\n"
+                "5 0007 SAMPLE FLAVOR Liquid Beverage 0.002\n"
+                "8 EX-1 SAMPLE Oil Bakery 3% above\n")
+        result = parse_catalog(data.encode())
+        self.assertEqual(result["issues"], [])
+        rows = result["rows"]
+        self.assertEqual([r["row_number"] for r in rows], [2, 5, 8])
+        self.assertEqual(rows[0]["product_name"], "SAMPLE POWDER FLAVOR")
+        self.assertEqual((rows[0]["line_start"], rows[0]["line_end"]), (8, 10))
+        self.assertEqual(rows[1]["product_code"], "0007")
+        self.assertIn("DOSAGE_UNIT_UNSPECIFIED", rows[1]["flags"])
+        self.assertIn("OPEN_ENDED_DOSAGE", rows[2]["flags"])
+        self.assertTrue(all(r["review_status"] == "PENDING" for r in rows))
+
+    def test_duplicates_and_malformed_rows_are_not_silently_discarded(self):
+        from research.document_verification.catalog_parser import parse_catalog
+        result = parse_catalog(b"1 A SAMPLE Liquid Bakery 1%\n2 A SAMPLE Oil Bakery 2%\n3 B UNKNOWN\n")
+        self.assertEqual(len(result["rows"]), 2)
+        self.assertEqual(len(result["issues"]), 1)
+        self.assertTrue(all("DUPLICATE_PRODUCT_CODE" in r["flags"] for r in result["rows"]))
+
+
 if __name__ == "__main__":
     unittest.main()
