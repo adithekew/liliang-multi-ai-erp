@@ -22,7 +22,8 @@ def record_owner_review(dataset: dict, *, expected_sha256: str,
     if not rows or len(rows) != expected_row_count or dataset.get("issues"):
         raise ValueError("Row count differs or unresolved parsing errors exist")
     keys = {(r["row_number"], r["product_code"]) for r in rows}
-    if len(keys) != len(rows) or len({r["product_code"] for r in rows}) != len(rows):
+    if (len(keys) != len(rows) or len({r["product_code"] for r in rows}) != len(rows)
+            or len({r["row_number"] for r in rows}) != len(rows)):
         raise ValueError("Duplicate product identities require resolution")
     reviewed = deepcopy(dataset)
     for row in reviewed["rows"]:
