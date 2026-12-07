@@ -462,6 +462,11 @@ from sample_flow import mount_sample_flow
 mount_sample_flow(app,current,get_db,audit)
 from catalog_stock_reference import mount_stock_reference
 mount_stock_reference(app,current,get_db)
+# Disabled by default; enable only on the isolated research staging service.
+if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
+    from research.document_verification.catalog_api import mount_catalog_review
+    mount_catalog_review(app, permit)
+
 @app.get("/branding/logo",include_in_schema=False)
 def official_brand_logo():
     """Serve permanent corporate branding asset included in this deployment."""
