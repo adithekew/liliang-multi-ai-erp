@@ -47,6 +47,9 @@ def boot():
         install_sample_schema(db)
         from catalog_stock_reference import install_stock_reference_schema
         install_stock_reference_schema(db)
+        if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
+            from research.document_verification.catalog_store import install_catalog_review_schema
+            install_catalog_review_schema(db)
         if not db.execute("SELECT id FROM users WHERE email=?",(ADMIN_EMAIL,)).fetchone():
             db.execute("INSERT INTO users(email,name,role,hash) VALUES(?,?,?,?)",(ADMIN_EMAIL,"ERP Administrator","admin",ph.hash(ADMIN_PASSWORD)))
         # An archived reset is a durable marker: do not re-seed demo products on restart.
@@ -465,7 +468,7 @@ mount_stock_reference(app,current,get_db)
 # Disabled by default; enable only on the isolated research staging service.
 if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
     from research.document_verification.catalog_api import mount_catalog_review
-    mount_catalog_review(app, permit)
+    mount_catalog_review(app, permit, get_db, audit)
 
 @app.get("/branding/logo",include_in_schema=False)
 def official_brand_logo():
