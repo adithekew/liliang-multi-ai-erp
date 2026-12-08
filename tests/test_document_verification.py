@@ -1178,5 +1178,87 @@ class HostedPDFPreviewTests(unittest.TestCase):
         self.assertEqual(response.headers["cache-control"],"no-store")
 
 
+
+class PDFSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        import sqlite3
+        from research.document_verification.pdf_store import install_pdf_review_schema
+        self.db=sqlite3.connect(":memory:",check_same_thread=False)
+        self.db.row_factory=sqlite3.Row
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.execute("CREATE TABLE users(id INTEGER PRIMARY KEY)")
+        self.db.execute("INSERT INTO users VALUES(1)")
+        self.db.execute("CREATE TABLE audit_events(action TEXT)")
+        install_pdf_review_schema(self.db)
+        self.db.commit()
+        self.user={"id":1,"role":"technical"}
+
+    def tearDown(self):
+        self.db.close()
+
+    def audit(self,db,user,action,entity,entity_id,after=None):
+        db.execute("INSERT INTO audit_events VALUES(?)",(action,))
+
+    def fixture(self):
+        return {"source_sha256":"a"*64,"source_file_name":"fixture.pdf",
+                "document_type":"TDS","method":"C1_RULE_BASELINE","fields":[],
+                "technical_approval":False,"external_llm_used":False,"persisted":False}
+
+    def test_duplicate_snapshot_and_audit_rollback(self):
+        from research.document_verification.pdf_store import save_pdf_extraction,list_pdf_extractions
+        saved,created=save_pdf_extraction(self.db,self.fixture(),self.user,self.audit)
+        self.assertTrue(created)
+        self.assertTrue(saved["persisted"])
+        self.assertFalse(saved["original_pdf_retained"])
+        again,created=save_pdf_extraction(self.db,self.fixture(),self.user,self.audit)
+        self.assertFalse(created)
+        self.assertEqual(saved,again)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM audit_events").fetchone()[0],1)
+        def fail(*args,**kwargs):
+            raise RuntimeError("audit unavailable")
+        with self.assertRaises(RuntimeError):
+            save_pdf_extraction(self.db,{**self.fixture(),"source_sha256":"b"*64},self.user,fail)
+        self.assertEqual(len(list_pdf_extractions(self.db)),1)
+
+    @unittest.skipUnless(importlib.util.find_spec("pymupdf") and importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"),"requires PDF and API dependencies")
+    def test_pdf_save_hash_binding_and_history_access(self):
+        import pymupdf
+        from fastapi import FastAPI, Header, HTTPException
+        from fastapi.testclient import TestClient
+        from research.document_verification.pdf_api import mount_pdf_preview
+        app=FastAPI()
+        def permit(*roles):
+            def check(x_role: str=Header(default="")):
+                if not x_role:
+                    raise HTTPException(401)
+                if x_role not in roles:
+                    raise HTTPException(403)
+                return {"id":1,"role":x_role}
+            return check
+        mount_pdf_preview(app,permit,lambda:self.db,self.audit)
+        doc=pymupdf.open()
+        doc.new_page().insert_text((72,72),"TECHNICAL DATA SHEET\nSupplier SKU: CI-001\nPhysical form: Powder")
+        raw=doc.tobytes()
+        doc.close()
+        client=TestClient(app)
+        root="/v1/research/supplier-documents/"
+        headers={"x-role":"technical","content-type":"application/pdf"}
+        preview=client.post(root+"pdf-preview",content=raw,headers=headers)
+        self.assertEqual(preview.status_code,200)
+        source=preview.json()["source_sha256"]
+        bad=client.post(root+"pdf-save?source_hash="+"b"*64,content=raw,headers=headers)
+        self.assertEqual(bad.status_code,409)
+        save=client.post(root+"pdf-save?source_hash="+source,content=raw,headers=headers)
+        self.assertEqual(save.status_code,200,save.text)
+        self.assertTrue(save.json()["created"])
+        self.assertEqual(client.get(root+"pdf-history").status_code,401)
+        self.assertEqual(client.get(root+"pdf-history",headers={"x-role":"sales"}).status_code,403)
+        self.assertEqual(len(client.get(root+"pdf-history",headers=headers).json()),1)
+        detail=client.get(root+"pdf-history/"+source,headers=headers).json()
+        self.assertTrue(detail["persisted"])
+        self.assertFalse(detail["technical_approval"])
+        self.assertEqual(client.post(root+"pdf-save?source_hash="+source,content=raw,headers=headers).json()["created"],False)
+
+
 if __name__ == "__main__":
     unittest.main()
