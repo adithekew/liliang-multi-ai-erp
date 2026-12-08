@@ -25,6 +25,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f8;padding:14px;
 <div class="row"><button id="preview">Ekstrak katalog</button></div>
 <div id="attest" hidden><label for="statement">Pernyataan pemilik yang dicatat</label><textarea id="statement" placeholder="Seluruh produk dalam potongan katalog ini telah direview pemilik."></textarea>
 <button id="save">Simpan review pemilik</button></div></section>
+<section><h2>AI Verification Workspace — PDF</h2><p>Pratinjau ekstraksi C1 dari PDF TDS, COA, SDS. Maksimal 5 MiB dan 25 halaman. Gunakan hanya dokumen yang diizinkan perusahaan. PDF scan memerlukan OCR lokal yang belum aktif pada hosting ini. Tidak ada pengiriman ke LLM eksternal atau persetujuan otomatis.</p>
+<label for="pdfFile">Dokumen PDF</label><input type="file" id="pdfFile" accept=".pdf,application/pdf"><button id="pdfRun">Ekstrak PDF</button>
+<p id="pdfStatus" role="status"></p><div id="pdfResult" hidden><div class="stats"><div class="stat">Jenis dokumen<strong id="pdfType">—</strong></div><div class="stat">Halaman teks<strong id="pdfPages">—</strong></div><div class="stat">Kandidat field<strong id="pdfCount">—</strong></div></div>
+<p id="pdfHash" style="overflow-wrap:anywhere"></p><pre id="pdfWarnings"></pre><div class="scroll"><table><thead><tr><th>Field / metadata</th><th>Nilai sumber</th><th>Halaman</th><th>Kutipan</th></tr></thead><tbody id="pdfRows"></tbody></table></div></div></section>
 <section><h2>Catalog Review Workspace</h2><div class="stats"><div class="stat">Produk<strong id="count">0</strong></div><div class="stat">Direview pemilik<strong id="reviewed">0</strong></div><div class="stat">Catatan format aktif<strong id="flags">0</strong></div></div>
 <p id="status"></p><label for="search">Cari produk</label><input id="search" placeholder="Kode, nama atau pemakaian"><div class="scroll"><table><thead><tr><th>Kode</th><th>Produk</th><th>Jenis</th><th>Pemakaian</th><th>Komposisi (sumber)</th><th>Status</th><th>Bukti</th></tr></thead><tbody id="rows"></tbody></table></div>
 <h3>Bukti sumber</h3><pre id="evidence">Pilih produk untuk melihat kutipan.</pre></section></div></main>
@@ -67,4 +71,19 @@ $("source").oninput=()=>{sourceVersion++;uploadedText=null;previewSource=null;$(
 $("preview").onclick=async()=>{const version=++sourceVersion, snapshot=uploadedText??$("source").value;previewSource=null;$("attest").hidden=true;$("preview").disabled=true;try{const result=await api(root+"catalog-preview",{source_text:snapshot});if(version!==sourceVersion)return;previewSource=snapshot;display(result);$("attest").hidden=!(["admin","manager"].includes(user.role)&&dataset.rows.length&&!dataset.issues.length);msg("Pratinjau berhasil.")}catch(e){if(version===sourceVersion){previewSource=null;$("attest").hidden=true;msg(e.message)}}finally{$("preview").disabled=false}};
 $("save").onclick=async()=>{if(!previewSource||!dataset)return;try{$("save").disabled=true;const result=await api(root+"owner-review",{source_text:previewSource,source_sha256:dataset.source_sha256,row_count:dataset.rows.length,owner_attestation:$("statement").value});display(result.dataset);$("attest").hidden=true;previewSource=null;msg(result.created?"Review tersimpan dan tercatat dalam audit.":"Review sudah tersimpan; tidak dibuat duplikat.");await history()}catch(e){msg(e.message)}finally{$("save").disabled=false}};
 (async()=>{try{if(!token)throw Error("Silakan login ERP.");user=await api("/v1/auth/me");if(!["admin","manager","technical"].includes(user.role))throw Error("Role Anda tidak memiliki akses.");$("who").textContent=user.name+" • "+user.role;$("workspace").hidden=false;await history()}catch(e){msg(e.message);$("login").hidden=false}})();
+
+$("pdfFile").onchange=()=>{$("pdfResult").hidden=true;$("pdfRows").replaceChildren();$("pdfStatus").textContent=""};
+$("pdfRun").onclick=async()=>{
+ const file=$("pdfFile").files[0];$("pdfResult").hidden=true;$("pdfRows").replaceChildren();
+ if(!file||!file.name.toLowerCase().endsWith(".pdf")||file.size>5*1024*1024){$("pdfStatus").textContent="Pilih PDF maksimal 5 MiB.";return}
+ $("pdfRun").disabled=true;$("pdfFile").disabled=true;$("pdfStatus").textContent="Memproses PDF...";
+ try{
+ const res=await fetch(root+"pdf-preview?filename="+encodeURIComponent(file.name),{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/pdf"},body:file,cache:"no-store"});
+ if(!res.ok){const err=await res.json().catch(()=>({}));throw Error(typeof err.detail==="string"?err.detail:"HTTP "+res.status)}
+ const d=await res.json();$("pdfType").textContent=d.document_type;$("pdfPages").textContent=d.text_layer_pages+"/"+d.page_count;$("pdfCount").textContent=d.fields.length;
+ $("pdfHash").textContent="SHA-256: "+d.source_sha256;$("pdfWarnings").textContent=(d.warnings||[]).join(" | ")||"Tidak ada peringatan pembacaan halaman.";
+ for(const r of [...d.metadata,...d.fields]){const tr=document.createElement("tr");for(const value of [r.field_supported||r.metadata_field,r.raw_value,r.page_or_section,r.verbatim_value]){const td=document.createElement("td");td.textContent=value??"";tr.append(td)}$("pdfRows").append(tr)}
+ $("pdfResult").hidden=false;$("pdfStatus").textContent="Pratinjau selesai. Belum disimpan dan bukan persetujuan Technical.";
+ }catch(e){$("pdfStatus").textContent=e.message}finally{$("pdfRun").disabled=false;$("pdfFile").disabled=false}
+};
 </script></body></html>"""
