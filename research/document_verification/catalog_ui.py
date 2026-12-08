@@ -31,7 +31,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f8;padding:14px;
 <script>
 "use strict";
 const $=id=>document.getElementById(id), root="/v1/research/supplier-documents/";
-let dataset=null, previewSource=null, user=null;
+let dataset=null, previewSource=null, user=null, uploadedText=null, sourceVersion=0;
 const token=sessionStorage.getItem("liliang_token")||"";
 async function api(path,body){
  const opts={headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},cache:"no-store"};
@@ -62,9 +62,9 @@ async function history(){
  b.onclick=async()=>{try{previewSource=null;$("attest").hidden=true;display(await api(root+"reviews/"+encodeURIComponent(item.source_sha256)))}catch(e){msg(e.message)}};p.append(b);el.append(p)}
 }
 $("search").oninput=renderRows;
-$("file").onchange=async()=>{try{const f=$("file").files[0];if(f.size>500000)throw Error("File terlalu besar.");$("source").value=await f.text();$("attest").hidden=true;previewSource=null}catch(e){msg(e.message)}};
-$("source").oninput=()=>{$("attest").hidden=true;previewSource=null};
-$("preview").onclick=async()=>{try{previewSource=$("source").value;display(await api(root+"catalog-preview",{source_text:previewSource}));$("attest").hidden=!(["admin","manager"].includes(user.role)&&dataset.rows.length&&!dataset.issues.length);msg("Pratinjau berhasil.")}catch(e){previewSource=null;$("attest").hidden=true;msg(e.message)}};
+$("file").onchange=async()=>{const version=++sourceVersion;uploadedText=null;previewSource=null;$("attest").hidden=true;$("preview").disabled=true;try{const f=$("file").files[0];if(!f)return;if(f.size>500000)throw Error("File terlalu besar.");const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());if(version!==sourceVersion)return;uploadedText=raw;$("source").value=raw;msg("File dimuat. Hash akan menggunakan teks UTF-8 asli, termasuk format akhir baris.")}catch(e){msg(e.message)}finally{$("preview").disabled=false}};
+$("source").oninput=()=>{sourceVersion++;uploadedText=null;previewSource=null;$("attest").hidden=true;msg("Teks diedit; ekstrak ulang untuk membuat hash versi baru.")};
+$("preview").onclick=async()=>{const version=++sourceVersion, snapshot=uploadedText??$("source").value;previewSource=null;$("attest").hidden=true;$("preview").disabled=true;try{const result=await api(root+"catalog-preview",{source_text:snapshot});if(version!==sourceVersion)return;previewSource=snapshot;display(result);$("attest").hidden=!(["admin","manager"].includes(user.role)&&dataset.rows.length&&!dataset.issues.length);msg("Pratinjau berhasil.")}catch(e){if(version===sourceVersion){previewSource=null;$("attest").hidden=true;msg(e.message)}}finally{$("preview").disabled=false}};
 $("save").onclick=async()=>{if(!previewSource||!dataset)return;try{$("save").disabled=true;const result=await api(root+"owner-review",{source_text:previewSource,source_sha256:dataset.source_sha256,row_count:dataset.rows.length,owner_attestation:$("statement").value});display(result.dataset);$("attest").hidden=true;previewSource=null;msg(result.created?"Review tersimpan dan tercatat dalam audit.":"Review sudah tersimpan; tidak dibuat duplikat.");await history()}catch(e){msg(e.message)}finally{$("save").disabled=false}};
 (async()=>{try{if(!token)throw Error("Silakan login ERP.");user=await api("/v1/auth/me");if(!["admin","manager","technical"].includes(user.role))throw Error("Role Anda tidak memiliki akses.");$("who").textContent=user.name+" • "+user.role;$("workspace").hidden=false;await history()}catch(e){msg(e.message);$("login").hidden=false}})();
 </script></body></html>"""
