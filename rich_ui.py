@@ -506,6 +506,12 @@ async function forecast(){
  ];
  $("view").innerHTML=headline("AI-04 / DEMAND FORECASTING","Sales Demand Intelligence","Forecast ini menggunakan SKU dan transaksi SINTETIS tersendiri, bukan katalog PDF maupun riwayat penjualan PT. Li Liang. Baseline 4-week moving average.")+
  '<div class="card"><div class="actions"><button class="btn secondary" onclick="downloadReport(\'/v1/reports/ai_forecast\',\'pdf\')">Report PDF Forecast (Synthetic)</button><button class="btn secondary" onclick="printReport(\'/v1/reports/ai_forecast\')">Cetak</button></div><div class="grid two"><div><label>Forecast SKU</label><select id="sku">'+allowed.map(x=>'<option value="'+escapeHtml(x.sku)+'">'+escapeHtml(x.sku)+' — '+escapeHtml(x.name)+'</option>').join("")+'</select></div><div><label>Prediction Horizon</label><select id="horizon"><option value="4">4 minggu</option><option value="8">8 minggu</option></select></div></div><div class="form-actions"><button class="btn" onclick="runForecast()">Jalankan Forecast →</button></div></div><div id="forecastResult"></div>';
+ if(["admin","manager","technical","gudang"].includes(me.role)) {
+  const link=document.createElement("a");
+  link.className="btn secondary";link.href="/inventory/monthly-research";
+  link.textContent="Monthly Research Lab · JPIT";
+  $("view").prepend(link);
+ }
  await runForecast();
 }
 async function runForecast(){
