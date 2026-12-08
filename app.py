@@ -58,7 +58,7 @@ def boot():
         # An archived reset is a durable marker: do not re-seed demo products on restart.
         archived=db.execute("SELECT 1 FROM reset_archives LIMIT 1").fetchone()
         imported=db.execute("SELECT 1 FROM catalog_import_batches LIMIT 1").fetchone()
-        if not archived and not imported:
+        if os.getenv("APP_ENV") != "research-staging" and not archived and not imported:
             for sku,name,desc,profile,application in DEMO:
                 db.execute("INSERT OR IGNORE INTO products(sku,name,description,profile,application,stock,source_ref) VALUES(?,?,?,?,?,?,?)",
                            (sku,name,desc,profile,application,0,"DEMO-ONLY"))
