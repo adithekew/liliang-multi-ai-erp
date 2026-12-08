@@ -1099,5 +1099,41 @@ class CatalogPersistenceTests(unittest.TestCase):
         self.assertEqual(client.get(root+"reviews/"+preview["source_sha256"],headers=manager).json()["rows"][0]["review_status"],"OWNER_REVIEWED")
 
 
+
+class LockedClaimBenchmarkTests(unittest.TestCase):
+    def test_alignment_and_abstention_are_explicit(self):
+        from research.document_verification.claim_benchmark import GoldClaim, compare_methods
+        gold = [
+            GoldClaim("a", "a"*64, "ph_value", "result", "5", "SUPPORTED"),
+            GoldClaim("b", "a"*64, "ph_value", "specification", "6", "UNSUPPORTED"),
+        ]
+        results = compare_methods(gold, {
+            "C1": {"a":"SUPPORTED","b":"SUPPORTED"},
+            "C2": {"a":"SUPPORTED"},
+            "C3": {"a":"ABSTAIN","b":"UNSUPPORTED"},
+        })
+        self.assertEqual(results["C1"]["false_acceptance_rate"],1)
+        self.assertEqual(results["C2"]["missing_predictions"],1)
+        self.assertEqual(results["C2"]["abstention_rate"],0.5)
+        self.assertEqual(results["C3"]["false_acceptance_rate"],0)
+        self.assertEqual(results["C3"]["supported_claim_recall"],0)
+        self.assertEqual(results["C3"]["accuracy_including_abstentions"],0.5)
+
+    def test_undefined_far_and_exact_value(self):
+        from research.document_verification.claim_benchmark import GoldClaim, evaluate_claims, exact_value
+        gold = [GoldClaim("a","a"*64,"unit","result","mg","SUPPORTED")]
+        self.assertIsNone(evaluate_claims(gold,{"a":"SUPPORTED"})["false_acceptance_rate"])
+        self.assertNotEqual(exact_value("mL"),exact_value("ML"))
+        self.assertNotEqual(exact_value("001"),exact_value("1"))
+
+    def test_reject_unresolved_or_unmatched_gold(self):
+        from research.document_verification.claim_benchmark import GoldClaim, evaluate_claims
+        a = GoldClaim("a","a"*64,"unit","result","mg","SUPPORTED")
+        for gold,predictions in (([],{}),([a,a],{}),([a],{"b":"SUPPORTED"}),
+            ([GoldClaim("a","a"*64,"unit","result","mg","ABSTAIN")],{})):
+            with self.subTest(gold=gold,predictions=predictions), self.assertRaises(ValueError):
+                evaluate_claims(gold,predictions)
+
+
 if __name__ == "__main__":
     unittest.main()
