@@ -29,3 +29,10 @@ The pure calculator estimates an order-up-to target using demand over the review
 
 ## Publication target
 JUSTINDO (SINTA 3), University of Muhammadiyah Jember. Manuscript language: English, IEEE citations using the applicable 2027 author template. The former JPIT target is superseded. The legacy branch and protocol filename are retained for traceability. Confirm the current author guidelines before submission. Research results remain exploratory until independently reviewed.
+
+## Reproducibility and history (API preview)
+The backtest API returns a version, engine-source digest, canonical normalized input digest, configuration digest and result digest. The result digest is calculated over the original backtest report before provenance, timestamp and persistence fields are appended. These are integrity fingerprints, not independent proof of source authenticity. Archive the exact input and exported report in an authorized private research folder; do not commit them.
+
+Aggregate database history is disabled by default. Enable MONTHLY_HISTORY_ENABLED=1 only in an authorized isolated environment with an approved retention policy and suitable private database. Admin and Manager may explicitly opt in to save each run with a non-PII document-register reference. The table stores aggregate metrics, configuration, fingerprints, actor ID and timestamp, not raw SKU observations or individual predictions. Technical may run previews without saving. The separate history endpoint returns the latest 100 rows to Admin and Manager. No model weights are persisted or deployed. A stored run records an experiment, not an approved model.
+
+Staging must not reuse the shared company database or credentials. Use a separate environment; do not enter private sales data until data handling is approved. The public repository contains code and test fixtures only. Keep the legacy filename and branch to preserve traceability.
