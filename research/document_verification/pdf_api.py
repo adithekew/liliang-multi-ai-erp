@@ -1,5 +1,7 @@
 """Role-gated, bounded PDF preview; no persistence or external inference."""
 from dataclasses import asdict
+from datetime import date
+from pydantic import BaseModel, Field
 from pathlib import PurePath
 import asyncio
 from fastapi import Depends, HTTPException, Request, Response
@@ -31,6 +33,12 @@ def analyze_pdf(raw, filename):
         "method": "C1_RULE_BASELINE", "persisted": False,
         "technical_approval": False, "external_llm_used": False,
     }
+
+class CatalogLinkRequest(BaseModel):
+    source_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    catalog_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    product_code: str = Field(min_length=1, max_length=200)
+    as_of_date: date
 
 def mount_pdf_preview(app, permit, get_db=None, audit=None):
     gate = asyncio.Semaphore(1)
@@ -95,3 +103,20 @@ def mount_pdf_preview(app, permit, get_db=None, audit=None):
         if found is None:
             raise HTTPException(404, "Extraction not found")
         return found
+
+
+    @app.post("/v1/research/supplier-documents/catalog-link-check")
+    def catalog_link_check(data: CatalogLinkRequest, response: Response,
+                           user=Depends(permit("admin","manager","technical")),
+                           db=Depends(get_db)):
+        from .catalog_store import get_review
+        from .catalog_link_validation import assess_catalog_link
+        response.headers["Cache-Control"] = "no-store"
+        snapshot = get_pdf_extraction(db, data.source_sha256)
+        catalog = get_review(db, data.catalog_sha256)
+        if snapshot is None or catalog is None:
+            raise HTTPException(404, "Saved PDF or catalog not found")
+        try:
+            return assess_catalog_link(snapshot, catalog, data.product_code, data.as_of_date)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
