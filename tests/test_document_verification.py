@@ -1135,5 +1135,48 @@ class LockedClaimBenchmarkTests(unittest.TestCase):
                 evaluate_claims(gold,predictions)
 
 
+
+class HostedPDFPreviewTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("pymupdf") and importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"), "requires PDF and API dependencies")
+    def test_authorized_pdf_preview_is_advisory_and_bounded(self):
+        import pymupdf
+        from hashlib import sha256
+        from fastapi import FastAPI, Header, HTTPException
+        from fastapi.testclient import TestClient
+        from research.document_verification.pdf_api import mount_pdf_preview, MAX_BYTES
+        app = FastAPI()
+        def permit(*roles):
+            def check(x_role: str = Header(default="")):
+                if not x_role:
+                    raise HTTPException(401)
+                if x_role not in roles:
+                    raise HTTPException(403)
+                return {"id":1,"role":x_role}
+            return check
+        mount_pdf_preview(app, permit)
+        doc = pymupdf.open()
+        doc.new_page().insert_text((72,72),"TECHNICAL DATA SHEET\nSupplier SKU: CI-001\nPhysical form: Powder")
+        raw = doc.tobytes()
+        doc.close()
+        client = TestClient(app)
+        url = "/v1/research/supplier-documents/pdf-preview?filename=fixture.pdf"
+        headers={"x-role":"technical","content-type":"application/pdf"}
+        self.assertEqual(client.post(url,content=raw).status_code,401)
+        self.assertEqual(client.post(url,content=raw,headers={**headers,"x-role":"sales"}).status_code,403)
+        self.assertEqual(client.post(url,content=raw,headers={**headers,"content-type":"text/plain"}).status_code,415)
+        self.assertEqual(client.post(url,content=b"invalid",headers=headers).status_code,422)
+        self.assertEqual(client.post(url,content=b"x"*(MAX_BYTES+1),headers=headers).status_code,413)
+        response = client.post(url,content=raw,headers=headers)
+        self.assertEqual(response.status_code,200,response.text)
+        data=response.json()
+        self.assertEqual(data["document_type"],"TDS")
+        self.assertEqual(data["source_sha256"],sha256(raw).hexdigest())
+        self.assertEqual(data["fields"][0]["page_or_section"],"Page 1")
+        self.assertFalse(data["persisted"])
+        self.assertFalse(data["technical_approval"])
+        self.assertFalse(data["external_llm_used"])
+        self.assertEqual(response.headers["cache-control"],"no-store")
+
+
 if __name__ == "__main__":
     unittest.main()
