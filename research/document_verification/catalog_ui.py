@@ -29,6 +29,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f8;padding:14px;
 <label for="pdfFile">Dokumen PDF</label><input type="file" id="pdfFile" accept=".pdf,application/pdf"><button id="pdfRun">Ekstrak PDF</button>
 <p id="pdfStatus" role="status"></p><div class="row"><button id="pdfSave" hidden>Simpan hasil ekstraksi</button><button id="pdfHistoryRefresh">Muat riwayat PDF</button></div><p>Hasil dan hash disimpan privat; file PDF asli tidak disimpan. Bukan persetujuan Technical.</p><div id="pdfHistory"></div><div id="pdfResult" hidden><div class="stats"><div class="stat">Jenis dokumen<strong id="pdfType">—</strong></div><div class="stat">Halaman teks<strong id="pdfPages">—</strong></div><div class="stat">Kandidat field<strong id="pdfCount">—</strong></div></div>
 <p id="pdfHash" style="overflow-wrap:anywhere"></p><pre id="pdfWarnings"></pre><div class="scroll"><table><thead><tr><th>Field / metadata</th><th>Nilai sumber</th><th>Halaman</th><th>Kutipan</th></tr></thead><tbody id="pdfRows"></tbody></table></div></div></section>
+<section><h2>Technical Validation — C3 (Pratinjau)</h2><p>Buka katalog hasil review dan hasil ekstraksi PDF tersimpan, lalu pilih kode produk. Kecocokan kode tidak membuktikan identitas supplier atau persetujuan Technical.</p>
+<label for="linkProduct">Produk dari katalog tersimpan</label><select id="linkProduct"><option value="">Pilih produk</option></select>
+<label for="linkDate">Tanggal acuan validasi</label><input type="date" id="linkDate"><button id="linkRun">Periksa keterkaitan dokumen</button>
+<p id="linkStatus" role="status"></p><div class="scroll"><table><thead><tr><th>Field</th><th>Halaman</th><th>Temuan kandidat</th><th>Alasan</th></tr></thead><tbody id="linkRows"></tbody></table></div></section>
 <section><h2>Catalog Review Workspace</h2><div class="stats"><div class="stat">Produk<strong id="count">0</strong></div><div class="stat">Direview pemilik<strong id="reviewed">0</strong></div><div class="stat">Catatan format aktif<strong id="flags">0</strong></div></div>
 <p id="status"></p><label for="search">Cari produk</label><input id="search" placeholder="Kode, nama atau pemakaian"><div class="scroll"><table><thead><tr><th>Kode</th><th>Produk</th><th>Jenis</th><th>Pemakaian</th><th>Komposisi (sumber)</th><th>Status</th><th>Bukti</th></tr></thead><tbody id="rows"></tbody></table></div>
 <h3>Bukti sumber</h3><pre id="evidence">Pilih produk untuk melihat kutipan.</pre></section></div></main>
@@ -45,7 +49,7 @@ async function api(path,body){
 }
 function msg(value){$("message").textContent=value}
 function display(data){
- dataset=data;$("count").textContent=data.rows.length;$("reviewed").textContent=data.rows.filter(r=>r.review_status==="OWNER_REVIEWED").length;
+ dataset=data;updateLinkProducts();resetLink();$("count").textContent=data.rows.length;$("reviewed").textContent=data.rows.filter(r=>r.review_status==="OWNER_REVIEWED").length;
  $("flags").textContent=data.rows.reduce((n,r)=>n+(r.flags||[]).length,0);
  $("status").textContent=data.owner_review?.recorded_in_erp?"Tersimpan — Direview Pemilik": "Pratinjau — belum disimpan. Kesalahan parser: "+data.issues.length;
  renderRows();$("evidence").textContent="Pilih produk untuk melihat kutipan.";
@@ -73,8 +77,9 @@ $("save").onclick=async()=>{if(!previewSource||!dataset)return;try{$("save").dis
 (async()=>{try{if(!token)throw Error("Silakan login ERP.");user=await api("/v1/auth/me");if(!["admin","manager","technical"].includes(user.role))throw Error("Role Anda tidak memiliki akses.");$("who").textContent=user.name+" • "+user.role;$("workspace").hidden=false;await history()}catch(e){msg(e.message);$("login").hidden=false}})();
 
 
-let pdfSnapshot=null;
+let pdfSnapshot=null, savedPDF=null;
 function displayPDF(d){
+ savedPDF=d.persisted?d:null;resetLink();
  $("pdfRows").replaceChildren();
  $("pdfType").textContent=d.document_type;$("pdfPages").textContent=d.text_layer_pages+"/"+d.page_count;$("pdfCount").textContent=d.fields.length;
  $("pdfHash").textContent="SHA-256: "+d.source_sha256;$("pdfWarnings").textContent=(d.warnings||[]).join(" | ")||"Tidak ada peringatan pembacaan halaman.";
@@ -88,9 +93,9 @@ async function pdfRequest(path,file){
  return res.json();
 }
 function pdfBusy(b){for(const id of ["pdfRun","pdfFile","pdfSave","pdfHistoryRefresh"])$(id).disabled=b}
-$("pdfFile").onchange=()=>{pdfSnapshot=null;$("pdfSave").hidden=true;$("pdfResult").hidden=true;$("pdfRows").replaceChildren();$("pdfStatus").textContent=""};
+$("pdfFile").onchange=()=>{pdfSnapshot=null;savedPDF=null;resetLink();$("pdfSave").hidden=true;$("pdfResult").hidden=true;$("pdfRows").replaceChildren();$("pdfStatus").textContent=""};
 $("pdfRun").onclick=async()=>{
- const file=$("pdfFile").files[0];pdfSnapshot=null;$("pdfSave").hidden=true;$("pdfResult").hidden=true;
+ const file=$("pdfFile").files[0];pdfSnapshot=null;savedPDF=null;resetLink();$("pdfSave").hidden=true;$("pdfResult").hidden=true;
  if(!file||!file.name.toLowerCase().endsWith(".pdf")||file.size>5*1024*1024){$("pdfStatus").textContent="Pilih PDF maksimal 5 MiB.";return}
  pdfBusy(true);$("pdfStatus").textContent="Memproses PDF...";
  try{const d=await pdfRequest("pdf-preview?filename="+encodeURIComponent(file.name),file);displayPDF(d);pdfSnapshot={file,hash:d.source_sha256};$("pdfSave").hidden=false}
@@ -108,4 +113,25 @@ async function loadPDFHistory(){
  b.onclick=async()=>{if($("pdfRun").disabled)return;pdfBusy(true);try{pdfSnapshot=null;displayPDF(await api(root+"pdf-history/"+encodeURIComponent(item.source_sha256)))}catch(e){$("pdfStatus").textContent=e.message}finally{pdfBusy(false)}};p.append(b);el.append(p)}
 }
 $("pdfHistoryRefresh").onclick=async()=>{pdfBusy(true);try{await loadPDFHistory()}catch(e){$("pdfStatus").textContent=e.message}finally{pdfBusy(false)}};
+
+function resetLink(){$("linkRows").replaceChildren();$("linkStatus").textContent=""}
+function updateLinkProducts(){
+ const select=$("linkProduct");select.replaceChildren(new Option("Pilih produk",""));
+ if(!dataset?.owner_review?.recorded_in_erp)return;
+ for(const r of dataset.rows)if(r.review_status==="OWNER_REVIEWED")select.add(new Option(r.product_code+" — "+r.product_name,r.product_code))
+}
+$("linkDate").value=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+$("linkProduct").onchange=resetLink;$("linkDate").onchange=resetLink;
+$("linkRun").onclick=async()=>{
+ resetLink();
+ if(!savedPDF||!dataset?.owner_review?.recorded_in_erp||!$("linkProduct").value||!$("linkDate").value){
+ $("linkStatus").textContent="Buka katalog tersimpan, simpan atau buka ekstraksi PDF, pilih produk dan tanggal acuan.";return}
+ const body={source_sha256:savedPDF.source_sha256,catalog_sha256:dataset.source_sha256,product_code:$("linkProduct").value,as_of_date:$("linkDate").value};
+ $("linkRun").disabled=true;try{
+ const d=await api(root+"catalog-link-check",body);
+ if(savedPDF?.source_sha256!==body.source_sha256||dataset?.source_sha256!==body.catalog_sha256||$("linkProduct").value!==body.product_code||$("linkDate").value!==body.as_of_date)return;
+ $("linkStatus").textContent="Pemeriksaan kode: "+d.identity_check+" • Identitas supplier belum diverifikasi. Hasil tidak disimpan.";
+ for(const r of d.findings){const tr=document.createElement("tr");for(const v of [r.field,r.page,r.finding,r.reason]){const td=document.createElement("td");td.textContent=v??"";tr.append(td)}$("linkRows").append(tr)}
+ }catch(e){$("linkStatus").textContent=e.message}finally{$("linkRun").disabled=false}
+};
 </script></body></html>"""
