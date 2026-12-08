@@ -28,7 +28,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f8;padding:14px;
 <section><h2>AI Verification Workspace — PDF</h2><p>Pratinjau ekstraksi C1 dari PDF TDS, COA, SDS. Maksimal 5 MiB dan 25 halaman. Gunakan hanya dokumen yang diizinkan perusahaan. PDF scan memerlukan OCR lokal yang belum aktif pada hosting ini. Tidak ada pengiriman ke LLM eksternal atau persetujuan otomatis.</p>
 <label for="pdfFile">Dokumen PDF</label><input type="file" id="pdfFile" accept=".pdf,application/pdf"><button id="pdfRun">Ekstrak PDF</button>
 <p id="pdfStatus" role="status"></p><div class="row"><button id="pdfSave" hidden>Simpan hasil ekstraksi</button><button id="pdfHistoryRefresh">Muat riwayat PDF</button></div><p>Hasil dan hash disimpan privat; file PDF asli tidak disimpan. Bukan persetujuan Technical.</p><div id="pdfHistory"></div><div id="pdfResult" hidden><div class="stats"><div class="stat">Jenis dokumen<strong id="pdfType">—</strong></div><div class="stat">Halaman teks<strong id="pdfPages">—</strong></div><div class="stat">Kandidat field<strong id="pdfCount">—</strong></div></div>
-<div id="linkPanel" hidden><h3>Pemeriksaan kecocokan katalog (C3)</h3><p>Buka katalog tersimpan, pilih kode produk dan tanggal pemeriksaan. Hasil hanya pemeriksaan awal, bukan persetujuan Technical.</p><label for="linkProduct">Kode produk</label><select id="linkProduct"></select><label for="linkDate">Tanggal pemeriksaan</label><input id="linkDate" type="date"><button id="linkRun">Periksa kecocokan</button><pre id="linkResults" role="status"></pre></div><p id="pdfHash" style="overflow-wrap:anywhere"></p><pre id="pdfWarnings"></pre><div class="scroll"><table><thead><tr><th>Field / metadata</th><th>Nilai sumber</th><th>Halaman</th><th>Kutipan</th></tr></thead><tbody id="pdfRows"></tbody></table></div></div></section>
+<p id="pdfHash" style="overflow-wrap:anywhere"></p><pre id="pdfWarnings"></pre><div class="scroll"><table><thead><tr><th>Field / metadata</th><th>Nilai sumber</th><th>Halaman</th><th>Kutipan</th></tr></thead><tbody id="pdfRows"></tbody></table></div></div></section>
 <section><h2>Technical Validation — C3 (Pratinjau)</h2><p>Buka katalog hasil review dan hasil ekstraksi PDF tersimpan, lalu pilih kode produk. Kecocokan kode tidak membuktikan identitas supplier atau persetujuan Technical.</p>
 <label for="linkProduct">Produk dari katalog tersimpan</label><select id="linkProduct"><option value="">Pilih produk</option></select>
 <label for="linkDate">Tanggal acuan validasi</label><input type="date" id="linkDate"><button id="linkRun">Periksa keterkaitan dokumen</button>
@@ -79,7 +79,6 @@ $("save").onclick=async()=>{if(!previewSource||!dataset)return;try{$("save").dis
 
 let pdfSnapshot=null, savedPDF=null;
 function displayPDF(d){
- currentPDF=d;syncLink();
  savedPDF=d.persisted?d:null;resetLink();
  $("pdfRows").replaceChildren();
  $("pdfType").textContent=d.document_type;$("pdfPages").textContent=d.text_layer_pages+"/"+d.page_count;$("pdfCount").textContent=d.fields.length;
@@ -94,9 +93,9 @@ async function pdfRequest(path,file){
  return res.json();
 }
 function pdfBusy(b){for(const id of ["pdfRun","pdfFile","pdfSave","pdfHistoryRefresh"])$(id).disabled=b}
-$("pdfFile").onchange=()=>{currentPDF=null;syncLink();pdfSnapshot=null;savedPDF=null;resetLink();$("pdfSave").hidden=true;$("pdfResult").hidden=true;$("pdfRows").replaceChildren();$("pdfStatus").textContent=""};
+$("pdfFile").onchange=()=>{pdfSnapshot=null;savedPDF=null;resetLink();$("pdfSave").hidden=true;$("pdfResult").hidden=true;$("pdfRows").replaceChildren();$("pdfStatus").textContent=""};
 $("pdfRun").onclick=async()=>{
- const file=$("pdfFile").files[0];currentPDF=null;syncLink();pdfSnapshot=null;savedPDF=null;resetLink();$("pdfSave").hidden=true;$("pdfResult").hidden=true;
+ const file=$("pdfFile").files[0];pdfSnapshot=null;savedPDF=null;resetLink();$("pdfSave").hidden=true;$("pdfResult").hidden=true;
  if(!file||!file.name.toLowerCase().endsWith(".pdf")||file.size>5*1024*1024){$("pdfStatus").textContent="Pilih PDF maksimal 5 MiB.";return}
  pdfBusy(true);$("pdfStatus").textContent="Memproses PDF...";
  try{const d=await pdfRequest("pdf-preview?filename="+encodeURIComponent(file.name),file);displayPDF(d);pdfSnapshot={file,hash:d.source_sha256};$("pdfSave").hidden=false}
@@ -136,10 +135,4 @@ $("linkRun").onclick=async()=>{
  }catch(e){$("linkStatus").textContent=e.message}finally{$("linkRun").disabled=false}
 };
 
-$("linkDate").value=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-$("linkRun").onclick=async()=>{if(!currentPDF?.persisted||!dataset?.owner_review?.recorded_in_erp||!$("linkDate").value)return;
- const payload={source_sha256:currentPDF.source_sha256,catalog_sha256:dataset.source_sha256,product_code:$("linkProduct").value,as_of_date:$("linkDate").value};
- $("linkRun").disabled=true;try{const d=await api(root+"catalog-link-check",payload);if(currentPDF?.source_sha256!==payload.source_sha256||dataset?.source_sha256!==payload.catalog_sha256||$("linkProduct").value!==payload.product_code)return;$("linkResults").textContent=["Kode: "+d.identity_check,"Produk: "+d.product_name,"Identitas supplier belum diverifikasi.",...d.findings.map(f=>f.field+" | "+f.page+" | "+f.finding+" | "+f.reason)].join("\\n")}catch(e){$("linkResults").textContent=e.message}finally{$("linkRun").disabled=false}};
-$("linkProduct").onchange=()=>{$("linkResults").textContent=""};
-$("linkDate").onchange=()=>{$("linkResults").textContent=""};
 </script></body></html>"""
