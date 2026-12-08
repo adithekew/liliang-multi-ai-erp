@@ -509,7 +509,7 @@ async function forecast(){
  if(["admin","manager","technical","gudang"].includes(me.role)) {
   const link=document.createElement("a");
   link.className="btn secondary";link.href="/inventory/monthly-research";
-  link.textContent="Monthly Research Lab · JPIT";
+  link.textContent="Monthly Research Lab · JUSTINDO";
   $("view").prepend(link);
  }
  await runForecast();
