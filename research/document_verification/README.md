@@ -103,3 +103,10 @@ Start command is now `uvicorn research_staging:app --host 0.0.0.0 --port $PORT`.
 This entry point serves an isolated setup page when configuration is incomplete. It exposes no ERP APIs in setup mode; /readyz returns HTTP 503. /healthz is a liveness response with ready=false, not evidence of application readiness. The configured database URI must use PostgreSQL and the dedicated research database name. The name check does not authenticate the database's project, so verify the Neon project manually. Demo product seeding is disabled for research-staging.
 
 Nonsecret environment variables are configured on Render. The administrator must enter DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD and SECRET_KEY in the Render Environment dashboard. Use a unique password and a newly generated secret; never use example credentials. After saving, redeploy the current research branch. Verify /readyz and authenticated workspace before uploading the original 151-row catalog text and recording the owner statement. No data has been imported into hosted staging yet.
+
+
+## Locked claim benchmark
+
+Use `claim_benchmark.compare_methods(gold, methods)` only after independently reviewed claim labels are frozen. Each claim has a stable unique ID, source SHA-256, field, context, value and supported/unsupported gold decision. All arms must predict against the same claim IDs; absent predictions count as abstentions. A benchmark without unsupported gold claims yields an undefined (null) false acceptance rate, not zero. Report coverage, abstention rate and supported-claim recall alongside false acceptance to avoid rewarding universal abstention. The exact-value helper preserves case, units and leading zeros.
+
+This module scores supplied decisions; it does not generate C1/C2/C3 predictions. C1/C2 extraction with shared validation is not yet a complete C2-vs-C3 ablation: freeze the same raw C2 outputs, predefine how baseline acceptance is derived, and apply C3 checks to those outputs without a second LLM call. Owner-reviewed catalog rows are not independent claim-level document verification labels. No real-data comparative results have been produced.
