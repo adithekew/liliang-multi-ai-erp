@@ -6,3 +6,6 @@ psycopg[binary]>=3.2,<4
 reportlab>=4.2,<5
 # Optional Groq inference runtime; calls stay disabled until secure Render env opt-in.
 pydantic-ai-slim[groq]>=1,<2
+
+# PDF preview in research staging
+PyMuPDF>=1.24,<2
