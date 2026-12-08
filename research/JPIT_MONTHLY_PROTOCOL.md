@@ -1,6 +1,6 @@
-# JPIT monthly sales forecasting pilot
+# JUSTINDO monthly sales forecasting pilot
 
-Research title: Comparative Evaluation of Demand Forecasting Models for ERP-Based Inventory Decision Support Using Historical Sales Data.
+Research title: Comparative Evaluation of Statistical and Machine Learning Models for ERP-Based Demand Forecasting and Inventory Decision Support.
 
 ## Scope
 This is a research-only monthly engine, separate from the existing weekly AI-04 pipeline. It evaluates recorded sales, not independently verified unconstrained demand. Do not redistribute company files, customer details, trained parameters or SKU-level results in this public repository.
@@ -26,3 +26,6 @@ The pure calculator estimates an order-up-to target using demand over the review
 3. Reproduce experiments privately and report limitations, including small sample size and missing independent holdout.
 4. Add authenticated dashboard and staging UAT only after review.
 5. Production and manuscript require separate acceptance; no automatic deployment.
+
+## Publication target
+JUSTINDO (SINTA 3), University of Muhammadiyah Jember. Manuscript language: English, IEEE citations using the applicable 2027 author template. The former JPIT target is superseded. The legacy branch and protocol filename are retained for traceability. Confirm the current author guidelines before submission. Research results remain exploratory until independently reviewed.
