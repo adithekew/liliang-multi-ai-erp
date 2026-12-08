@@ -32,14 +32,10 @@ def analyze_pdf(raw, filename):
         "technical_approval": False, "external_llm_used": False,
     }
 
-def mount_pdf_preview(app, permit):
+def mount_pdf_preview(app, permit, get_db=None, audit=None):
     gate = asyncio.Semaphore(1)
 
-    @app.post("/v1/research/supplier-documents/pdf-preview")
-    async def preview_pdf(request: Request, response: Response,
-                          filename: str = "supplier.pdf",
-                          user=Depends(permit("admin", "manager", "technical"))):
-        response.headers["Cache-Control"] = "no-store"
+    async def extract_request(request, filename):
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/pdf":
             raise HTTPException(415, "Expected application/pdf")
         if len(filename) > 200 or not filename.lower().endswith(".pdf"):
@@ -61,3 +57,41 @@ def mount_pdf_preview(app, permit):
                 raise HTTPException(503, "PDF runtime unavailable") from None
             except Exception:
                 raise HTTPException(422, "PDF preview failed") from None
+
+    @app.post("/v1/research/supplier-documents/pdf-preview")
+    async def preview_pdf(request: Request, response: Response,
+                          filename: str = "supplier.pdf",
+                          user=Depends(permit("admin", "manager", "technical"))):
+        response.headers["Cache-Control"] = "no-store"
+        return await extract_request(request, filename)
+
+    if get_db is None or audit is None:
+        return
+    from .pdf_store import save_pdf_extraction, list_pdf_extractions, get_pdf_extraction
+
+    @app.post("/v1/research/supplier-documents/pdf-save")
+    async def save_pdf(request: Request, response: Response, source_hash: str,
+                       filename: str = "supplier.pdf",
+                       user=Depends(permit("admin", "manager", "technical")),
+                       db=Depends(get_db)):
+        response.headers["Cache-Control"] = "no-store"
+        result = await extract_request(request, filename)
+        if source_hash != result["source_sha256"]:
+            raise HTTPException(409, "File differs from the previewed document")
+        saved, created = await run_in_threadpool(save_pdf_extraction, db, result, user, audit)
+        return {"created": created, "result": saved}
+
+    @app.get("/v1/research/supplier-documents/pdf-history")
+    def pdf_history(response: Response, user=Depends(permit("admin","manager","technical")),
+                    db=Depends(get_db)):
+        response.headers["Cache-Control"] = "no-store"
+        return list_pdf_extractions(db)
+
+    @app.get("/v1/research/supplier-documents/pdf-history/{source_hash}")
+    def pdf_detail(source_hash: str, response: Response,
+                   user=Depends(permit("admin","manager","technical")), db=Depends(get_db)):
+        response.headers["Cache-Control"] = "no-store"
+        found = get_pdf_extraction(db, source_hash)
+        if found is None:
+            raise HTTPException(404, "Extraction not found")
+        return found
