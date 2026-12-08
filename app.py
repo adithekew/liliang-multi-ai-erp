@@ -53,6 +53,8 @@ def boot():
         if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
             from research.document_verification.catalog_store import install_catalog_review_schema
             install_catalog_review_schema(db)
+            from research.document_verification.pdf_store import install_pdf_review_schema
+            install_pdf_review_schema(db)
         if not db.execute("SELECT id FROM users WHERE email=?",(ADMIN_EMAIL,)).fetchone():
             db.execute("INSERT INTO users(email,name,role,hash) VALUES(?,?,?,?)",(ADMIN_EMAIL,"ERP Administrator","admin",ph.hash(ADMIN_PASSWORD)))
         # An archived reset is a durable marker: do not re-seed demo products on restart.
@@ -473,7 +475,7 @@ if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
     from research.document_verification.catalog_api import mount_catalog_review
     mount_catalog_review(app, permit, get_db, audit)
     from research.document_verification.pdf_api import mount_pdf_preview
-    mount_pdf_preview(app, permit)
+    mount_pdf_preview(app, permit, get_db, audit)
     from research.document_verification.catalog_ui import workspace_html
     @app.get("/research/supplier-documents", response_class=HTMLResponse, include_in_schema=False)
     def supplier_document_workspace():
