@@ -1260,5 +1260,37 @@ class PDFSnapshotTests(unittest.TestCase):
         self.assertEqual(client.post(root+"pdf-save?source_hash="+source,content=raw,headers=headers).json()["created"],False)
 
 
+
+class CatalogLinkValidationTests(unittest.TestCase):
+    def test_exact_code_does_not_establish_supplier_identity(self):
+        from datetime import date
+        from research.document_verification.catalog_link_validation import assess_catalog_link
+        snapshot={"persisted":True,"source_sha256":"a"*64,"document_type":"TDS",
+                  "metadata":[{"metadata_field":"supplier_sku_candidate","raw_value":"001","verbatim_value":"Supplier SKU: 001","page_or_section":"Page 1"}],
+                  "fields":[{"field_supported":"physical_form","raw_value":"Powder","verbatim_value":"Physical form: Powder","page_or_section":"Page 1"}]}
+        catalog={"source_sha256":"b"*64,"owner_review":{"recorded_in_erp":True},
+                 "rows":[{"product_code":"001","product_name":"Fixture","review_status":"OWNER_REVIEWED"}]}
+        result=assess_catalog_link(snapshot,catalog,"001",date(2026,12,8))
+        self.assertEqual(result["identity_check"],"CODE_MATCH_ONLY")
+        self.assertFalse(result["supplier_identity_verified"])
+        self.assertFalse(result["technical_approval"])
+        self.assertEqual(result["findings"][0]["finding"],"NEEDS_HUMAN_REVIEW")
+        snapshot["metadata"][0]["raw_value"]="1"
+        self.assertEqual(assess_catalog_link(snapshot,catalog,"001",date(2026,12,8))["identity_check"],"CODE_MISMATCH")
+        with self.assertRaises(ValueError):
+            assess_catalog_link(snapshot,catalog,"unknown",date(2026,12,8))
+
+    def test_ambiguous_code_never_passes(self):
+        from datetime import date
+        from research.document_verification.catalog_link_validation import assess_catalog_link
+        snapshot={"persisted":True,"source_sha256":"a"*64,"document_type":"SDS","fields":[],
+                  "metadata":[{"metadata_field":"supplier_sku_candidate","raw_value":v,"verbatim_value":"Supplier SKU: "+v,"page_or_section":"Page 1"} for v in ("A","B")]}
+        catalog={"source_sha256":"b"*64,"owner_review":{"recorded_in_erp":True},
+                 "rows":[{"product_code":"A","product_name":"Fixture","review_status":"OWNER_REVIEWED"}]}
+        result=assess_catalog_link(snapshot,catalog,"A",date(2026,12,8))
+        self.assertEqual(result["identity_check"],"AMBIGUOUS_CODE")
+        self.assertFalse(result["research_result"])
+
+
 if __name__ == "__main__":
     unittest.main()
