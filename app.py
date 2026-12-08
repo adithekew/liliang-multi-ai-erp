@@ -472,6 +472,8 @@ mount_stock_reference(app,current,get_db)
 if os.getenv("ENABLE_SUPPLIER_DOCUMENT_RESEARCH", "").lower() == "true":
     from research.document_verification.catalog_api import mount_catalog_review
     mount_catalog_review(app, permit, get_db, audit)
+    from research.document_verification.pdf_api import mount_pdf_preview
+    mount_pdf_preview(app, permit)
     from research.document_verification.catalog_ui import workspace_html
     @app.get("/research/supplier-documents", response_class=HTMLResponse, include_in_schema=False)
     def supplier_document_workspace():
