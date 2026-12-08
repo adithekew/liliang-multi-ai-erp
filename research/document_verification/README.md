@@ -92,3 +92,14 @@ The optional feature requires APP_ENV=research-staging, ENABLE_SUPPLIER_DOCUMENT
 Create a new free Python web service, region Singapore, using the existing repository and branch research/ai-supplier-document-verification. Build: pip install -r requirements.txt. Start: uvicorn app:app --host 0.0.0.0 --port $PORT. Health check: /healthz. Set APP_ENV=research-staging and ENABLE_SUPPLIER_DOCUMENT_RESEARCH=true. Set DATABASE_URL privately from the separate Neon project liliang-supplier-research-staging, database liliang_supplier_research. Set ADMIN_EMAIL, a unique strong ADMIN_PASSWORD and random SECRET_KEY (32+ characters) in Render's Environment dashboard, not in GitHub. Disable auto-deploy until staging acceptance. Test /readyz, ERP login, workspace URL, role access and saved review retrieval before importing company data.
 
 CI run 47798423284 succeeded on code commit 3426e5826edf97c033e203a1439d8eca672215d5, including actual PostgreSQL authentication, catalog storage, idempotency, transaction audit and workspace JavaScript syntax. Fixtures are software tests, not scientific experimental data. Neon project provisioned separately; hosted Render service not yet created and the actual 151 rows have not been persisted on Neon.
+
+
+## Hosted staging provisioning (8 December 2026)
+
+Render service: https://liliang-supplier-research-staging.onrender.com
+Dedicated Neon database: liliang_supplier_research, in project liliang-supplier-research-staging.
+
+Start command is now `uvicorn research_staging:app --host 0.0.0.0 --port $PORT`.
+This entry point serves an isolated setup page when configuration is incomplete. It exposes no ERP APIs in setup mode; /readyz returns HTTP 503. /healthz is a liveness response with ready=false, not evidence of application readiness. The configured database URI must use PostgreSQL and the dedicated research database name. The name check does not authenticate the database's project, so verify the Neon project manually. Demo product seeding is disabled for research-staging.
+
+Nonsecret environment variables are configured on Render. The administrator must enter DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD and SECRET_KEY in the Render Environment dashboard. Use a unique password and a newly generated secret; never use example credentials. After saving, redeploy the current research branch. Verify /readyz and authenticated workspace before uploading the original 151-row catalog text and recording the owner statement. No data has been imported into hosted staging yet.
