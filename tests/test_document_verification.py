@@ -1292,5 +1292,44 @@ class CatalogLinkValidationTests(unittest.TestCase):
         self.assertFalse(result["research_result"])
 
 
+
+class ResearchReadinessTests(unittest.TestCase):
+    def test_inventory_never_implies_benchmark_results(self):
+        import sqlite3
+        from research.document_verification.research_readiness import summarize_readiness
+        with sqlite3.connect(":memory:") as db:
+            db.row_factory=sqlite3.Row
+            db.execute("CREATE TABLE research_catalog_reviews(row_count INTEGER)")
+            db.execute("CREATE TABLE research_pdf_extractions(document_type TEXT)")
+            db.execute("INSERT INTO research_catalog_reviews VALUES(151)")
+            db.executemany("INSERT INTO research_pdf_extractions VALUES(?)",[("SDS",),("COA",),("SDS",)])
+            result=summarize_readiness(db)
+            self.assertEqual(result["catalog_rows_across_snapshots"],151)
+            self.assertEqual(result["pdf_snapshots"],3)
+            self.assertEqual(result["pdf_snapshots_by_type"],{"SDS":2,"COA":1})
+            self.assertIsNone(result["metrics"])
+            self.assertIsNone(result["independently_adjudicated_gold_claims"])
+            self.assertFalse(result["benchmark_ready"])
+
+    def test_workspace_unique_ids_and_single_c3_handler(self):
+        import re
+        from html.parser import HTMLParser
+        from research.document_verification.catalog_ui import workspace_html
+        class IDs(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.ids=[]
+            def handle_starttag(self,tag,attrs):
+                self.ids.extend(v for k,v in attrs if k=="id")
+        html=workspace_html()
+        parser=IDs()
+        parser.feed(html)
+        self.assertEqual(len(parser.ids),len(set(parser.ids)))
+        self.assertEqual(html.count('$("linkRun").onclick='),1)
+        self.assertNotIn("syncLink()",html)
+        self.assertNotIn("currentPDF",html)
+        script=html.split("<script>",1)[1].split("</script>",1)[0]
+        self.assertTrue(set(re.findall(r'\$\("([^"]+)"\)',script)).issubset(set(parser.ids)))
+
 if __name__ == "__main__":
     unittest.main()
