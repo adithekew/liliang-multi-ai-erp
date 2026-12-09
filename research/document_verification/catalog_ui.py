@@ -19,7 +19,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f8;padding:14px;
 </style></head><body><header><h1>Supplier Document Center</h1><a href="/workspace">Kembali ke ERP</a></header>
 <main><section><div class="row"><strong id="who">Memeriksa sesi...</strong><a href="/workspace" id="login" hidden>Login ERP</a></div>
 <p id="message" role="status"></p></section>
-<div id="workspace" hidden><section><h2>Riwayat katalog hasil review pemilik</h2><div id="history"></div></section>
+<div id="workspace" hidden><section><h2>Research Readiness — IKOMTI</h2><p>Inventaris aktual dari database penelitian. Jumlah produk bukan jumlah klaim gold standard.</p><div class="stats"><div class="stat">Baris katalog<strong id="readyCatalog">—</strong></div><div class="stat">Ekstraksi PDF tersimpan<strong id="readyPDF">—</strong></div><div class="stat">Hasil eksperimen<strong id="readyMetrics">—</strong></div></div><p id="readyTypes"></p><p id="readyNote" role="status">Klik Muat kesiapan penelitian.</p><button id="readyRefresh">Muat kesiapan penelitian</button></section><section><h2>Riwayat katalog hasil review pemilik</h2><div id="history"></div></section>
 <section><h2>Impor teks katalog</h2><p>Gunakan teks asli (.txt). Data hanya disimpan setelah admin/manager mencatat pernyataan pemilik. Tidak mengubah master produk, stok atau verifikasi TDS/COA/SDS.</p>
 <input id="file" type="file" accept=".txt,text/plain"><label for="source">Teks sumber</label><textarea id="source"></textarea>
 <div class="row"><button id="preview">Ekstrak katalog</button></div>
@@ -74,7 +74,7 @@ $("file").onchange=async()=>{const version=++sourceVersion;uploadedText=null;pre
 $("source").oninput=()=>{sourceVersion++;uploadedText=null;previewSource=null;$("attest").hidden=true;msg("Teks diedit; ekstrak ulang untuk membuat hash versi baru.")};
 $("preview").onclick=async()=>{const version=++sourceVersion, snapshot=uploadedText??$("source").value;previewSource=null;$("attest").hidden=true;$("preview").disabled=true;try{const result=await api(root+"catalog-preview",{source_text:snapshot});if(version!==sourceVersion)return;previewSource=snapshot;display(result);$("attest").hidden=!(["admin","manager"].includes(user.role)&&dataset.rows.length&&!dataset.issues.length);msg("Pratinjau berhasil.")}catch(e){if(version===sourceVersion){previewSource=null;$("attest").hidden=true;msg(e.message)}}finally{$("preview").disabled=false}};
 $("save").onclick=async()=>{if(!previewSource||!dataset)return;try{$("save").disabled=true;const result=await api(root+"owner-review",{source_text:previewSource,source_sha256:dataset.source_sha256,row_count:dataset.rows.length,owner_attestation:$("statement").value});display(result.dataset);$("attest").hidden=true;previewSource=null;msg(result.created?"Review tersimpan dan tercatat dalam audit.":"Review sudah tersimpan; tidak dibuat duplikat.");await history()}catch(e){msg(e.message)}finally{$("save").disabled=false}};
-(async()=>{try{if(!token)throw Error("Silakan login ERP.");user=await api("/v1/auth/me");if(!["admin","manager","technical"].includes(user.role))throw Error("Role Anda tidak memiliki akses.");$("who").textContent=user.name+" • "+user.role;$("workspace").hidden=false;await history()}catch(e){msg(e.message);$("login").hidden=false}})();
+(async()=>{try{if(!token)throw Error("Silakan login ERP.");user=await api("/v1/auth/me");if(!["admin","manager","technical"].includes(user.role))throw Error("Role Anda tidak memiliki akses.");$("who").textContent=user.name+" • "+user.role;$("workspace").hidden=false;await history();await refreshReadiness()}catch(e){msg(e.message);$("login").hidden=false}})();
 
 
 let pdfSnapshot=null, savedPDF=null;
@@ -103,7 +103,7 @@ $("pdfRun").onclick=async()=>{
 };
 $("pdfSave").onclick=async()=>{
  if(!pdfSnapshot)return;const {file,hash}=pdfSnapshot;
- pdfBusy(true);try{const d=await pdfRequest("pdf-save?filename="+encodeURIComponent(file.name)+"&source_hash="+encodeURIComponent(hash),file);displayPDF(d.result);pdfSnapshot=null;$("pdfStatus").textContent=d.created?"Hasil ekstraksi tersimpan dan diaudit.":"Dokumen sudah tersimpan; tidak dibuat duplikat.";await loadPDFHistory()}
+ pdfBusy(true);try{const d=await pdfRequest("pdf-save?filename="+encodeURIComponent(file.name)+"&source_hash="+encodeURIComponent(hash),file);displayPDF(d.result);pdfSnapshot=null;$("pdfStatus").textContent=d.created?"Hasil ekstraksi tersimpan dan diaudit.":"Dokumen sudah tersimpan; tidak dibuat duplikat.";await loadPDFHistory();await refreshReadiness()}
  catch(e){$("pdfStatus").textContent=e.message}finally{pdfBusy(false)}
 };
 async function loadPDFHistory(){
@@ -135,4 +135,18 @@ $("linkRun").onclick=async()=>{
  }catch(e){$("linkStatus").textContent=e.message}finally{$("linkRun").disabled=false}
 };
 
+
+async function refreshReadiness(){
+ $("readyRefresh").disabled=true;
+ try{
+ const d=await api(root+"research-readiness");
+ $("readyCatalog").textContent=d.catalog_rows_across_snapshots;
+ $("readyPDF").textContent=d.pdf_snapshots;
+ $("readyMetrics").textContent=d.benchmark_ready?"Tersedia":"Belum tersedia";
+ $("readyTypes").textContent=Object.entries(d.pdf_snapshots_by_type).map(([k,v])=>k+": "+v).join(" • ")||"Belum ada ekstraksi PDF tersimpan.";
+ $("readyNote").textContent="Gold standard dan eksperimen C1–C3 belum terintegrasi. Tidak ada nilai akurasi yang dapat dilaporkan.";
+ }catch(e){$("readyNote").textContent=e.message}
+ finally{$("readyRefresh").disabled=false}
+}
+$("readyRefresh").onclick=refreshReadiness;
 </script></body></html>"""
