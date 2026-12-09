@@ -120,3 +120,12 @@ def mount_pdf_preview(app, permit, get_db=None, audit=None):
             return assess_catalog_link(snapshot, catalog, data.product_code, data.as_of_date)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
+
+
+    @app.get("/v1/research/supplier-documents/research-readiness")
+    def research_readiness(response: Response,
+                           user=Depends(permit("admin","manager","technical")),
+                           db=Depends(get_db)):
+        from .research_readiness import summarize_readiness
+        response.headers["Cache-Control"] = "no-store"
+        return summarize_readiness(db)
