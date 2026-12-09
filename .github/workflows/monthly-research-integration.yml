@@ -1,0 +1,47 @@
+name: Monthly Research Integration
+on:
+  pull_request:
+    paths:
+      - 'research/**'
+      - 'static/monthly_research.html'
+      - 'app.py'
+      - 'persistence.py'
+      - 'scripts/monthly_research_smoke.py'
+      - '.github/workflows/monthly-research-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mounted-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: monthly_ci
+          POSTGRES_PASSWORD: fixture-only-ci-password
+          POSTGRES_DB: monthly_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U monthly_ci -d monthly_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt httpx
+      - name: Check standalone monthly dashboard JavaScript
+        run: |
+          python -c "import re,pathlib; t=pathlib.Path('static/monthly_research.html').read_text(); pathlib.Path('/tmp/monthly-dashboard.js').write_text(re.search(r'<script>(.*?)</script>',t,re.S).group(1))"
+          node --check /tmp/monthly-dashboard.js
+      - name: SQLite mounted API and real login
+        run: python -m scripts.monthly_research_smoke
+      - name: PostgreSQL mounted API and real login
+        env:
+          MONTHLY_TEST_DATABASE_URL: postgresql://monthly_ci:fixture-only-ci-password@127.0.0.1:5432/monthly_ci
+        run: python -m scripts.monthly_research_smoke

@@ -43,6 +43,8 @@ def connect():
 def boot():
     with connect() as db:
         install_schema(db)
+        from research.monthly_history import install_history_schema
+        install_history_schema(db)
         from sample_flow import install_sample_schema
         install_sample_schema(db)
         from catalog_stock_reference import install_stock_reference_schema
@@ -448,6 +450,16 @@ from wms_demo import mount_wms_demo
 mount_wms_demo(app,current,get_db,audit)
 from sales_intelligence import mount_sales_intelligence
 mount_sales_intelligence(app,current,get_db,audit)
+from research.monthly_api import mount_monthly_api
+mount_monthly_api(app,permit,connect,audit)
+
+@app.get("/inventory/monthly-research",include_in_schema=False)
+def monthly_research_page():
+    return FileResponse(Path(__file__).resolve().parent/"static"/"monthly_research.html",
+        media_type="text/html",headers={"Cache-Control":"private, no-store, max-age=0",
+        "X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer",
+        "Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
+
 from demo_readiness import mount_demo_readiness
 mount_demo_readiness(app,current,get_db)
 from company_model_governance import mount_company_governance
