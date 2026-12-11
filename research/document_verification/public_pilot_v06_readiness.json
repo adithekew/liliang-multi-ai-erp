@@ -1,0 +1,23 @@
+{
+  "version": "public-pilot-v0.6",
+  "scope": "PUBLIC_EXTERNAL_EXPLORATORY_ONLY",
+  "source": "Original user-supplied V03 result ZIP; verified local preflight against V05 manifest",
+  "archive_sha256": "e71c93a1604ea30a2b9906fd27ac0c7a2f9224ccc9387ca4067bc780bf62e293",
+  "documents": 9,
+  "pages": 44,
+  "text_pages": 44,
+  "ocr_pages": 0,
+  "text_characters": 83540,
+  "verified_c1_source_blobs": 4,
+  "preflight_passed": true,
+  "reviewer_slots": 66,
+  "reviewer_a_complete": 0,
+  "reviewer_b_complete": 0,
+  "independent_gold_locked": false,
+  "software_tests_passed": 6,
+  "local_runner": "Optional researcher-side Ollama runner, loopback only; requires clean research checkout, explicit confirmation of disabled cloud features and permitted use, and locally installed model. Records model digest, runtime version, generation settings, raw response, failed documents and paired input fingerprint. No company SKU mapping assumed.",
+  "actual_llm_inference": false,
+  "actual_c3_experiment": false,
+  "scientific_metrics": null,
+  "note": "V06 package was generated and tested locally. Provider tests use software fixtures only; no inference endpoint or storage changes were deployed. Blank reviewer rows are incomplete, not agreement. A human adjudicator must sign off; 66 pilot slots are not exhaustive gold. Rights and independent annotations still required."
+}
