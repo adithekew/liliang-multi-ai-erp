@@ -1,0 +1,106 @@
+{
+  "version": "public-pilot-v0.4",
+  "date": "2026-12-11",
+  "source": "User-supplied V03 acquisition result ZIP; hashes independently recomputed against acquisition manifest and inventory",
+  "scope": "PUBLIC_EXTERNAL_PILOT_ONLY",
+  "pdfs": 9,
+  "pages": 44,
+  "text_layer_pages": 44,
+  "exact_duplicate_files": 0,
+  "rights_reviewed": false,
+  "independent_gold_available": false,
+  "locked_test": false,
+  "ocr_executed": false,
+  "pymupdf": "1.26.7",
+  "implementation": "local reproduction of repository classifier and selected C1 label rules, not full repository engine",
+  "raw_candidates": 31,
+  "annotation_slots": 66,
+  "ai_draft_slots": 60,
+  "unresolved_draft_slots": 6,
+  "c2_c3_executed": false,
+  "metrics": null,
+  "documents": [
+    {
+      "id": "TDS-01",
+      "pages": 1,
+      "bytes": 98670,
+      "sha256": "1230ed39f17343054932ff45232d5b8927e321fbcadcdf224e151a16357bf7a0",
+      "heuristic_type": "TDS",
+      "raw_candidates": 3,
+      "source_type": "TDS"
+    },
+    {
+      "id": "TDS-02",
+      "pages": 9,
+      "bytes": 231070,
+      "sha256": "4e987dc9f15c4e871a8af57de19e048231c5314564f6d020e34c1effd93e01c0",
+      "heuristic_type": "TDS",
+      "raw_candidates": 2,
+      "source_type": "TDS"
+    },
+    {
+      "id": "TDS-03",
+      "pages": 2,
+      "bytes": 202069,
+      "sha256": "a747cb993e9e0f7a4442505598dc35f1d1abfbfc6c65d162638382c525228b98",
+      "heuristic_type": "TDS",
+      "raw_candidates": 3,
+      "source_type": "PRODUCT_SPECIFICATION"
+    },
+    {
+      "id": "COA-01",
+      "pages": 1,
+      "bytes": 161086,
+      "sha256": "b77ee640318d251ca4ee5fb39fcde18e95b6d3b942d6df5dca8b8f09798ab674",
+      "heuristic_type": "COA",
+      "raw_candidates": 3,
+      "source_type": "COA"
+    },
+    {
+      "id": "COA-02",
+      "pages": 1,
+      "bytes": 130802,
+      "sha256": "f22c118f80e5f06780303674b13b78a7de5976522f6c732edbeded14d6e786ae",
+      "heuristic_type": "COA",
+      "raw_candidates": 5,
+      "source_type": "COA"
+    },
+    {
+      "id": "COA-03",
+      "pages": 2,
+      "bytes": 50681,
+      "sha256": "7a408193f1720e39165179e6117a2b8c8da9f6a5b4b01b798ac664e8e12abb6c",
+      "heuristic_type": "COA",
+      "raw_candidates": 3,
+      "source_type": "COA"
+    },
+    {
+      "id": "SDS-01",
+      "pages": 9,
+      "bytes": 105579,
+      "sha256": "ce13f209d4c645fb3d9aec6c5c4aa100fe82946f0d32a2a16b11b718bbff6dd2",
+      "heuristic_type": "SDS",
+      "raw_candidates": 5,
+      "source_type": "SDS"
+    },
+    {
+      "id": "SDS-02",
+      "pages": 9,
+      "bytes": 61416,
+      "sha256": "d905023ed1b91803bd060e35567ed840925e02cf363b262a59aa5b55b236f53c",
+      "heuristic_type": "SDS",
+      "raw_candidates": 0,
+      "source_type": "SDS"
+    },
+    {
+      "id": "SDS-03",
+      "pages": 10,
+      "bytes": 119329,
+      "sha256": "c041615335b3936e4947cf18f7ae9427342faa94588ebc1cc4dbd1c71c5d4964",
+      "heuristic_type": "SDS",
+      "raw_candidates": 7,
+      "source_type": "SDS"
+    }
+  ],
+  "note": "No PDFs, text, quotes, labels, or confidential values committed; no claims of company supplier affiliation, scientific accuracy or current safety validity."
+}
