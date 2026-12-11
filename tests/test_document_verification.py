@@ -1331,5 +1331,55 @@ class ResearchReadinessTests(unittest.TestCase):
         script=html.split("<script>",1)[1].split("</script>",1)[0]
         self.assertTrue(set(re.findall(r'\$\("([^"]+)"\)',script)).issubset(set(parser.ids)))
 
+
+class PairedExperimentTests(unittest.TestCase):
+    def test_single_llm_call_and_paired_c3_input(self):
+        from datetime import date
+        from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
+        from research.document_verification.paired_experiment import paired_extraction, fingerprint
+        text="TECHNICAL DATA SHEET\nSupplier SKU: 001\nPhysical form: Powder"
+        pdf=PDFExtractionResult("fixture.pdf","a"*64,1,(PDFPageText(1,text,"PDF_TEXT",len(text)),),())
+        class Provider:
+            model_version="software-fixture-not-real-model"
+            calls=0
+            def complete_json(self,**kwargs):
+                self.calls+=1
+                return {"document_type":"TDS","document_metadata":{
+                    "supplier_sku_candidate":{"raw_value":"001","verbatim_value":"Supplier SKU: 001","page_number":1}},
+                    "fields":[{"field_supported":"physical_form","raw_value":"Powder",
+                               "verbatim_value":"Physical form: Powder","page_number":1,"context":"DOCUMENT_STATEMENT"}]}
+        provider=Provider()
+        args=dict(provider=provider,run_id="fixture",dataset_version="fixture",
+                  code_commit="b"*40,split="exploratory",as_of_date=date(2026,12,11),
+                  expected_supplier_sku="001",supplier_mapping_ref="fixture-mapping")
+        run=paired_extraction(pdf,**args)
+        self.assertEqual(provider.calls,1)
+        self.assertEqual(run["C3"]["input_c2_sha256"],fingerprint(run["C2"]))
+        self.assertEqual(run["C3"]["findings"][0]["finding"],"SUPPORTED_CANDIDATE")
+        self.assertEqual(run["C2"]["fields"][0]["raw_value"],"Powder")
+        self.assertFalse(run["technical_approval"])
+        self.assertIsNone(run["metrics"])
+        self.assertEqual(run["timing_ms"]["C3_total_excluding_preprocessing"],
+                         run["timing_ms"]["C2_extraction"]+run["timing_ms"]["C3_incremental_validation"])
+        with self.assertRaises(ValueError):
+            paired_extraction(pdf,**{**args,"supplier_mapping_ref":None})
+        self.assertEqual(provider.calls,1)
+        no_mapping=paired_extraction(pdf,**{**args,"expected_supplier_sku":None,"supplier_mapping_ref":None})
+        self.assertEqual(no_mapping["C3"]["findings"][0]["finding"],"NEEDS_HUMAN_REVIEW")
+
+    def test_unreadable_pages_prevent_partial_benchmark(self):
+        from datetime import date
+        from research.document_verification.pdf_ingestion import PDFExtractionResult, PDFPageText
+        from research.document_verification.paired_experiment import paired_extraction
+        class NeverCalled:
+            model_version="fixture"
+            def complete_json(self,**kwargs):
+                raise AssertionError("Incomplete PDF must not be sent to provider")
+        pdf=PDFExtractionResult("fixture.pdf","a"*64,1,(PDFPageText(1,"","OCR_UNAVAILABLE",0,"Unreadable"),),("Unreadable",))
+        with self.assertRaisesRegex(ValueError,"Incomplete preprocessing"):
+            paired_extraction(pdf,provider=NeverCalled(),run_id="fixture",dataset_version="fixture",
+                              code_commit="b"*40,split="locked_test",as_of_date=date(2026,12,11),
+                              expected_supplier_sku=None,supplier_mapping_ref=None)
+
 if __name__ == "__main__":
     unittest.main()
