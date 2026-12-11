@@ -1,0 +1,119 @@
+{
+  "registry_version": "public-pilot-v0.1",
+  "screened_on": "2026-12-11",
+  "status": "CANDIDATE_DISCOVERY_ONLY",
+  "provenance": "PUBLIC_EXTERNAL",
+  "company_supplier_relationship_verified": false,
+  "locked_test": false,
+  "independent_gold_labels": false,
+  "documents": [
+    {
+      "id": "TDS-01",
+      "document_type": "TDS",
+      "publisher": "H.L. Agro",
+      "product": "Maltodextrin",
+      "url": "https://hlagro.com/wp-content/uploads/2025/09/TECHNICAL-DATA-SHEET-Maltodextrin.pdf",
+      "screening_note": "Revision 2025-06-25; tabular specs",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "TDS-02",
+      "document_type": "TDS",
+      "publisher": "SaporePuro / Gioia Group",
+      "product": "Maltodextrins",
+      "url": "https://saporepuro.com/cdn/shop/files/TDS_MALTODESTRINE_SAPOREPURO.pdf?v=7161262178457151418",
+      "screening_note": "Multilingual; English page 2",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "TDS-03",
+      "document_type": "PRODUCT_SPECIFICATION",
+      "publisher": "Vanille B.V.",
+      "product": "Vanilla extract 1 fold",
+      "url": "https://www.12taste.com/wp-content/uploads/2023/11/Vanille-BV-TDS-Vanilla-Extract-1-Fold.pdf",
+      "screening_note": "Version 1.0; source document title is product specification, not literally TDS",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "COA-01",
+      "document_type": "COA",
+      "publisher": "Sunshine Biotech",
+      "product": "Citric acid anhydrous",
+      "url": "https://ingredi.com/content/pdfs/CAF057-SUN-Citric-Acid-Anyhydrous-FG_Cert.O.A.pdf",
+      "screening_note": "Batch AA-2310-3535; expiry 2026-10-05; historical document",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "COA-02",
+      "document_type": "COA",
+      "publisher": "PT Pancasakti Putra Kencana",
+      "product": "Citric acid monohydrate",
+      "url": "https://www.pyramida.co.id/files/product/coa/citric-acid-monohydrate-china-coa.pdf",
+      "screening_note": "Batch 500A030522; analysis 2022-05-03",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "COA-03",
+      "document_type": "COA",
+      "publisher": "Lab Alley",
+      "product": "Citric acid anhydrous food grade",
+      "url": "https://www.laballey.com/amfile/file/download/file/89132/product/10501/",
+      "screening_note": "Lot 5002155/1.1; analysis date not established in first-page inspection",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "SDS-01",
+      "document_type": "SDS",
+      "publisher": "National Flavors",
+      "product": "Vanilla flavor 1295S2C",
+      "url": "https://www.webstaurantstore.com/documents/sds/national_vanilla_flavor_sds.pdf",
+      "screening_note": "Historical SDS; not current safety guidance",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "SDS-02",
+      "document_type": "SDS",
+      "publisher": "Tate & Lyle",
+      "product": "Maltosweet G 181",
+      "url": "https://www.tateandlyle.com/sites/default/files/2024-09/MALTOSWEET%20G%20181_SDS_BOL_20240105.PDF",
+      "screening_note": "Revision 03; printed 2024-01-05",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    },
+    {
+      "id": "SDS-03",
+      "document_type": "SDS",
+      "publisher": "Redox",
+      "product": "Maltodextrin",
+      "url": "https://redox.com/wp-content/sds/310.pdf",
+      "screening_note": "Rendered page shows revision 6, indexed text revision 5; freeze original bytes and resolve before inclusion",
+      "sha256": null,
+      "local_bytes_verified": false,
+      "usage_permission_reviewed": false,
+      "split": null
+    }
+  ]
+}
