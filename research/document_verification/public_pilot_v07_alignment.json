@@ -1,0 +1,35 @@
+{
+  "version": "public-pilot-v0.7",
+  "scope": "PUBLIC_EXTERNAL_EXPLORATORY_SELECTED_SLOTS",
+  "registry_sha256": "1d53ec039ccfcedc209655f12f3006388febb454195c4a016332aecf2825ec79",
+  "c1_source": "V05 full-engine outputs",
+  "raw_candidates": 88,
+  "slots": 66,
+  "one_candidate": 21,
+  "no_candidate": 44,
+  "ambiguous": 1,
+  "outside_slot_mapping": 61,
+  "by_group": {
+    "TDS_and_specification": {
+      "one": 6,
+      "none": 15,
+      "ambiguous": 0
+    },
+    "COA": {
+      "one": 6,
+      "none": 18,
+      "ambiguous": 0
+    },
+    "SDS": {
+      "one": 9,
+      "none": 11,
+      "ambiguous": 1
+    }
+  },
+  "reviewer_a_complete": 0,
+  "reviewer_b_complete": 0,
+  "software_tests_passed": 7,
+  "metrics": null,
+  "c2_c3_inference_executed": false,
+  "notes": "V07 local evaluator aligns by fixed pilot field/context mapping without reading gold values, abstains on ambiguous candidates and requires completed distinct reviewer workbooks and adjudication. Mapping developed after inspecting pilot, not held-out evaluation. Counts are alignment availability only, not accuracy. Out-of-slot candidates excluded from selected-slot precision. C3 only advisory finding counts after actual paired run, FAR undefined without appropriate independent reference. No local model installed in assistant runtime. No raw document data, reviewer identities or production/database changes."
+}
