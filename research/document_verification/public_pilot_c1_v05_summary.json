@@ -1,0 +1,77 @@
+{
+  "scope": "EXPLORATORY_PUBLIC_PILOT_ONLY",
+  "run_utc": "2026-12-11T10:07:56.341423+00:00",
+  "input_zip_sha256": "e71c93a1604ea30a2b9906fd27ac0c7a2f9224ccc9387ca4067bc780bf62e293",
+  "source_blobs": {
+    "schema.py": "7595e04fc835135a10c00655ebeffbb7d1791d94",
+    "pdf_ingestion.py": "7a40c43d33714bc32bcb5beebf78c97d20e8b4ea",
+    "document_classifier.py": "54aa8afe63c9eb0232970d3187f9fc71f680370d",
+    "rule_extractor.py": "935be0eb7232db743dffa78f920394c9db70584a"
+  },
+  "python": "3.13.5",
+  "pymupdf": "1.26.7",
+  "documents": 9,
+  "pages": 44,
+  "text_pages": 44,
+  "ocr_pages": 0,
+  "field_candidates": 55,
+  "metadata_candidates": 33,
+  "field_quotes_found": 55,
+  "metadata_quotes_found": 33,
+  "median_preprocessing_ms": 8.68,
+  "median_c1_ms": 46.771,
+  "by_document": [
+    {
+      "id": "TDS-01",
+      "fields": 4,
+      "metadata": 0
+    },
+    {
+      "id": "TDS-02",
+      "fields": 4,
+      "metadata": 1
+    },
+    {
+      "id": "TDS-03",
+      "fields": 9,
+      "metadata": 2
+    },
+    {
+      "id": "COA-01",
+      "fields": 2,
+      "metadata": 2
+    },
+    {
+      "id": "COA-02",
+      "fields": 5,
+      "metadata": 2
+    },
+    {
+      "id": "COA-03",
+      "fields": 3,
+      "metadata": 2
+    },
+    {
+      "id": "SDS-01",
+      "fields": 10,
+      "metadata": 4
+    },
+    {
+      "id": "SDS-02",
+      "fields": 0,
+      "metadata": 18
+    },
+    {
+      "id": "SDS-03",
+      "fields": 18,
+      "metadata": 2
+    }
+  ],
+  "annotation_slots": 66,
+  "independent_annotations": 0,
+  "gold_standard": false,
+  "accuracy_metrics": null,
+  "c2_c3_executed": false,
+  "rights_reviewed": false,
+  "note": "Exact four repository source blobs copied and hash verified locally before run. Counts include repeated headers and erroneous candidates; quote found means whitespace-normalized substring only. Timings from one local run, not a controlled comparison. No PDFs, source text, candidate values or reviewer identities committed. No production or database changes."
+}
