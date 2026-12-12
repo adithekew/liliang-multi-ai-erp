@@ -1,0 +1,84 @@
+{
+  "version": "public-pilot-v0.9",
+  "date": "2026-12-12",
+  "scope": "public external document pilot; not PT Liliang supplier records",
+  "source_pdf_integrity": {
+    "verified": 9,
+    "total": 9,
+    "extracted_pages": 44
+  },
+  "annotations": {
+    "slots": 66,
+    "reviewer_a_submissions": 66,
+    "reviewer_b_submissions": 66,
+    "reviewer_b_provenance": "User-supplied AI-assisted annotation text; metadata names Gemini AI Assistant, not independently verified",
+    "reviewer_a_provenance": "Adittya Yanuarlan (Assisted), as recorded in workbook",
+    "presence_exact_agreement": {
+      "matches": 66,
+      "denominator": 66,
+      "rate": 1,
+      "cohens_kappa": 1,
+      "interpretation": "agreement between two AI-assisted submissions only; not independent human inter-rater reliability"
+    },
+    "raw_value_exact": {
+      "matches": 62,
+      "denominator": 66,
+      "rate": 0.9393939394
+    },
+    "raw_value_case_insensitive": {
+      "matches": 63,
+      "denominator": 66,
+      "rate": 0.9545454545
+    },
+    "unit_exact": {
+      "matches": 66,
+      "denominator": 66,
+      "rate": 1
+    },
+    "page_exact": {
+      "matches": 66,
+      "denominator": 66,
+      "rate": 1
+    },
+    "locator_exact": {
+      "matches": 14,
+      "denominator": 66,
+      "rate": 0.2121212121,
+      "interpretation": "exact wording only; equivalent locator references may differ in phrasing"
+    },
+    "priority_slots": [
+      "P009",
+      "P016",
+      "P020",
+      "P060",
+      "P066"
+    ],
+    "p066_locator": "Completed and source-checked against SDS-03 Section 7, page 3"
+  },
+  "ai_assisted_source_proposals": {
+    "P009": "Prefer MALTODEXTRINS from the English-language section on page 2; record Italian MALTODESTRINE on page 1 as multilingual variant.",
+    "P016": "Preserve full relevant paragraph from TDS-02 page 2 pending field-scope decision; overlaps conceptually with shelf_life P015.",
+    "P020": "Prefer Fluid for appearance; Colour Brown/black is a separate table row.",
+    "P060": "Prefer Maltodextrin from the explicitly labelled Product Name field; uppercase heading is a casing variant.",
+    "P066": "Value agrees; complete locator is SDS-03 Section 7 > Storage, page 3."
+  },
+  "human_adjudication": {
+    "completed": 0,
+    "required": 66,
+    "priority_proposals": 5,
+    "gold_standard": "NOT_RELEASED"
+  },
+  "experiments": {
+    "C1": "pilot run previously recorded; no changes to C1 outputs",
+    "C2": "not run",
+    "C3": "not run",
+    "metrics": "no scientific C1-C3 comparison metrics"
+  },
+  "limitations": [
+    "Both submissions are AI-assisted; the observed agreement must not be represented as independent human reliability.",
+    "AI source checks and recommendations are not human adjudication.",
+    "Public external PDFs do not establish a supplier relationship with PT Liliang.",
+    "All 66 slots require human verification and explicit adjudicator sign-off before Gold Standard release.",
+    "C2/C3 experiments require a released Gold Standard and controlled execution."
+  ]
+}
